@@ -68,7 +68,7 @@ if exist "%PIDFILE%" (
 )
 
 echo [2/2] Starting uvicorn on port %BACKEND_PORT% (API + frontend^)...
-for /f %%i in ('powershell -NoProfile -Command "(Start-Process -FilePath '%PYTHON%' -ArgumentList '-m','uvicorn','app.main:app','--host','%HOST%','--port','%BACKEND_PORT%' -WorkingDirectory '%~dp0backend' -WindowStyle Minimized -PassThru).Id"') do set "NEWPID=%%i"
+for /f %%i in ('powershell -NoProfile -Command "(Start-Process -FilePath '%PYTHON%' -ArgumentList '-m','uvicorn','app.main:app','--host','%HOST%','--port','%BACKEND_PORT%' -WorkingDirectory '%~dp0backend' -WindowStyle Hidden -PassThru).Id"') do set "NEWPID=%%i"
 if not defined NEWPID (
     echo [ERROR] Failed to start server process.
     pause

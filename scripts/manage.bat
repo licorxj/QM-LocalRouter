@@ -69,7 +69,7 @@ REM ------------------------------------------------------
 call :is_running "%BACKEND_PIDFILE%"
 if !ERRORLEVEL! EQU 0 goto backend_already_running
 echo Starting Backend (uvicorn) on port %BACKEND_PORT%...
-for /f %%i in ('powershell -NoProfile -Command "(Start-Process -FilePath '%PYTHON%' -ArgumentList '-m','uvicorn','app.main:app','--host','0.0.0.0','--port','%BACKEND_PORT%' -WorkingDirectory '%BACKEND_DIR%' -WindowStyle Minimized -PassThru).Id"') do set "NEWPID=%%i"
+for /f %%i in ('powershell -NoProfile -Command "(Start-Process -FilePath '%PYTHON%' -ArgumentList '-m','uvicorn','app.main:app','--host','0.0.0.0','--port','%BACKEND_PORT%' -WorkingDirectory '%BACKEND_DIR%' -WindowStyle Hidden -PassThru).Id"') do set "NEWPID=%%i"
 if not defined NEWPID (
     echo   [ERROR] Failed to start Backend.
     exit /b 1
@@ -112,7 +112,7 @@ cd "%PROJECT_ROOT%"
 call :is_running "%FRONTEND_PIDFILE%"
 if !ERRORLEVEL! EQU 0 goto frontend_already_running
 echo Starting Frontend (Vite) on port %FRONTEND_PORT%...
-for /f %%i in ('powershell -NoProfile -Command "$env:FRONTEND_PORT='%FRONTEND_PORT%'; (Start-Process -FilePath 'npm.cmd' -ArgumentList 'run','dev' -WorkingDirectory '%FRONTEND_DIR%' -WindowStyle Minimized -PassThru).Id"') do set "NEWPID=%%i"
+for /f %%i in ('powershell -NoProfile -Command "$env:FRONTEND_PORT='%FRONTEND_PORT%'; (Start-Process -FilePath 'npm.cmd' -ArgumentList 'run','dev' -WorkingDirectory '%FRONTEND_DIR%' -WindowStyle Hidden -PassThru).Id"') do set "NEWPID=%%i"
 if not defined NEWPID (
     echo   [ERROR] Failed to start Frontend.
     exit /b 1
@@ -152,7 +152,7 @@ if "%PYTHON%"=="" (
     exit /b 1
 )
 echo Starting Service Manager on port %MANAGER_PORT%...
-for /f %%i in ('powershell -NoProfile -Command "(Start-Process -FilePath '%PYTHON%' -ArgumentList '%PROJECT_ROOT%\service_manager.py' -WorkingDirectory '%PROJECT_ROOT%' -WindowStyle Minimized -PassThru).Id"') do set "NEWPID=%%i"
+for /f %%i in ('powershell -NoProfile -Command "(Start-Process -FilePath '%PYTHON%' -ArgumentList '%PROJECT_ROOT%\service_manager.py' -WorkingDirectory '%PROJECT_ROOT%' -WindowStyle Hidden -PassThru).Id"') do set "NEWPID=%%i"
 if not defined NEWPID (
     echo   [ERROR] Failed to start Service Manager.
     exit /b 1
