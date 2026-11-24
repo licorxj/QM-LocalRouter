@@ -67,12 +67,18 @@
 - **关键事实**（真实 app.db 验证）：provider `id=55`、`auth_type=cline`、`base_url=https://api.cline.bot/api/v1`、`protocol=openai`；key `oauth_profile=cline`，`key_value` 解密后为 workos JWT（直接用于 `Bearer workos:`），`oauth_refresh` 为 `{"refresh_token": ...}`；当前无可用 key，需用户在 App 内完成 Cline 浏览器授权
 - **剩余验收**：真实 workos token 跑通非流式 + 流式，确认免费模型不被 403/500
 
-### T-05　本地 CLI 凭据导入 + 账号接入页 ⬜
+### T-05　本地 CLI 凭据导入 + 账号接入页 ✅（最小可用，部分授权流待 T-07）
 
 - **源**：`services/local_cli.py`(919)、`native_accounts.py`(1213, AES-256-GCM)、`account_hub.py`(327)、`account_quota.py`(938)、`account_routing.py`(268)
 - **路由**：`routers/accounts.py`(791)、`routers/cli_import.py`(372)
-- **现状**：`/api/accounts`、`/api/cli/*` 未注册，前端账号页 404
-- **要点**：从本机已装 CLI 的凭据文件扫描导入；加密存储兼容 EchoBird
+- **完成内容**：
+  - `internal/localcli`：`CLI_PLATFORMS` 10 平台目录（detect/paste/browser、路径模板、刷新端点）、`detect_credentials` 六种文件类型扫描、`extract_credentials`（含 camelCase 归一与 ZCode enc:v1 解密）、`ensure_provider` / `store_cli_key`（Fernet 兼容、单账号替换 / ZCode 多账号共存）、`refresh_cli_token`（json/form/AWS SSO）、Cline 浏览器授权会话
+  - `internal/crypto/zcode_blob.go`：ZCode `enc:v1` AES-256-GCM 解密（Python AESGCM 互通样本已验证）
+  - `internal/accounts`：25 个账号平台目录 + 账号卡片 DTO（无 token 泄露）
+  - `internal/routers/cli_import.go`：`/api/cli/{platforms,detect,import,browser-start,callback,status,workbuddy/models,zcode/models}`；`internal/routers/accounts.go`：`/api/accounts`、`/platforms`、`/{key_id}/refresh`（catch-all 路由规避 Gin 静态段/通配符冲突）
+  - main.go 已注册两处路由；前端 `frontend/dist` 已有页面，无需改前端
+- **未覆盖**（归入 T-07/T-11）：Amazon-Q/Antigravity/WorkBuddy/ZCode 浏览器授权轮询、EchoBird 原生账号（AES-GCM `enc:v1:hex` 另一套密钥）、额度抓取与签到、插件账号聚合
+- **要点**：凭据入 `api_keys`，Fernet 密文与 Python 互解；`oauth_profile` 为平台 id，`alias=CLI-<platform>`（ZCode 为 `zcode:<email>`）
 
 ### T-06　WorkBuddy 接入后的回归 ✅（已完成，保留检查项）
 
@@ -147,7 +153,7 @@
 
 ```
 main.go:4                         调度器/apiserver 启动恢复
-main.go:65                        accounts / oauth_* / cli_import / plugins 等路由注册
+main.go:65                        oauth_* / plugins / monitor 等路由注册
 internal/forward/forwarder.go:5   逆向 provider 注释（WorkBuddy 已接入，其余待做）
 internal/forward/forwarder.go:107 非标准协议的错误提示
 internal/balancer/balancer.go:57  failover 语义对齐

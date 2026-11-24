@@ -62,8 +62,11 @@ func main() {
 	routers.RegisterSystemExtras(r)
 	routers.RegisterScheduledTasks(r, db)
 	routers.RegisterProxy(r, db)
-	// TODO(移植): accounts / oauth_* / cli_import / plugins / script_plugins /
+	routers.RegisterAccounts(r, db)
+	routers.RegisterCLIImport(r, db)
+	// TODO(移植): oauth_* / plugins / script_plugins /
 	// monitor / app_update / free_models / online_providers / cloud_meta
+	// T-05 已完成：accounts / cli_import 路由见上方注册。
 
 	// ---- 生产前端托管 ----
 	distDir := resolveFrontendDist()
@@ -104,7 +107,7 @@ func main() {
 func resolveFrontendDist() string {
 	candidates := []string{
 		filepath.Join(config.BASE_DIR, "frontend", "dist"), // exe 旁（生产）
-		"frontend/dist",                                    // 仓库根（开发）
+		"frontend/dist", // 仓库根（开发）
 	}
 	for _, c := range candidates {
 		if fi, err := os.Stat(filepath.Join(c, "index.html")); err == nil && !fi.IsDir() {
