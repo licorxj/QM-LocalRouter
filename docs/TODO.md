@@ -120,12 +120,17 @@
   - 测试：httptest 上游 + 内存 SQLite，覆盖策略目标/直连目标/非法目标、流式首成功路径
 - **差异**：Python 默认走 litellm 并发扇出；Go 版无 litellm，改为串行逐目标（结果语义一致，延迟略高）；`use_litellm` 字段被忽略
 
-### T-10　插件系统（阶段 5）⬜
+### T-10　插件系统（阶段 5）✅（Go 原生等价实现，Python 入口脚本不支持）
 
 - **源**：`script_plugin_manager.py`(547)、`script_plugin_context.py`(210)、`script_plugin_permissions.py`(60)、`script_task_runner.py`(158)、`routers/script_plugins.py`(448)、`routers/plugins.py`(200)
-- **现状**：`internal/routers/scheduled_tasks.go:219` 手动触发只写"待移植"日志；启动时无调度循环
-- **决策点**：sidecar（保存量插件）/ HTTP 契约（新插件）/ Lua-WASM 嵌入 —— 见 HANDOFF P1-6
-- **关联**：`internal/scheduler` 已有 cron 解析 + 排程计算，缺的是"触发后执行"与启动时的后台循环
+- **完成内容**：
+  - `internal/plugins`：插件记录持久化（`data/script_plugins/installed.json`、`data/plugins/installed.json`）、manifest URL 安装（SHA256 校验）、启停/卸载/设置、审计日志
+  - 执行引擎：manifest 带 `http` 段的配置驱动插件由 Go 原生 HTTP 执行（支持 `{{param}}` 模板）；`.py` 入口明确返回"Python 脚本插件运行时未移植"，不伪装成功
+  - `internal/plugins/tasks.go`：定时任务真正执行（`ExecuteTask` 写 `ScheduledTaskRun`、更新 `last_run_at/last_ok/next_run_at`），20s ticker 调度循环 + 分钟级去重，`main.go` 启动
+  - `internal/routers/plugin_endpoints.go`：/api/plugins 与 /api/script-plugins 全部前端调用路径（check/install/task/enable/disable/settings/run/run-async/run-batch/audit/accounts/service-*）；原生插件二进制编排明确返回未支持
+  - `scheduled_tasks.go`：补 `GET /runs`、`GET /stats`；手动触发改为真实执行（catch-all 路由规避 Gin 静态/通配符冲突）
+- **测试**：manifest 安装→HTTP 执行→审计→禁用拒绝、定时执行写记录、插件端点与任务端点全链路
+- **不支持**：CPython `importlib` 加载 `run(ctx)` 与 `ctx.credentials/database/settings` 能力注入、`__main_loop__`、UI 自动化类插件、apiserver 二进制编排、echobird 原生 worker 执行链
 
 ### T-11　周边端点 ⬜
 

@@ -79,6 +79,7 @@
 | **OAuth 登录** | `internal/oauth` + `routers/oauth.go` | 内置 9 个 profile；PKCE/device/CodeBuddy + 自身 `/oauth/authorize`/`token`；`oauth_probe_headers` 已接；平台实弹待用户 |
 | **媒体代理** | `internal/forward/media.go` + `internal/routers/media.go` | embeddings/image/transcription/tts/video 全链；Gemini 转换复用 adapter；httptest 端到端通过 |
 | **多模型聚合** | `internal/routers/multi.go` | `/v1/multi/*` 串行 fan-out，策略/直连目标 + 流式首成功；httptest 验证通过 |
+| **插件与定时任务** | `internal/plugins` + `routers/plugin_endpoints.go` | HTTP 配置驱动插件可执行；定时任务真实执行 + 20s 调度循环；Python 入口脚本明确不支持 |
 | 前端托管 | `internal/routers/spa.go` + `embed.go` | 移走磁盘前端后单 exe 仍能服务首页/JS |
 | 开机自启 | `internal/system` | Windows VBS 脚本 |
 
@@ -151,6 +152,7 @@ Y:\localrouter-go\
 │   ├── localcli\                 ★ 本机 CLI 凭据扫描/导入/刷新 + Cline 浏览器会话
 │   ├── accounts\                 账号中心平台目录与卡片 DTO
 │   ├── oauth\                    ★ 平台 OAuth 流程 + 内置 oauth_profiles.json
+│   ├── plugins\                  ★ 插件存储/HTTP 执行/定时任务调度
 │   ├── accessauth\               入站鉴权 + 端点分组
 │   ├── browserauth\              PBKDF2 + 手写 HS256 JWT
 │   ├── middleware\               动态 CORS
@@ -173,6 +175,7 @@ Y:\localrouter-go\
 | `oauth.go` | `routers/oauth_flow.py` + `oauth_login.py` | ✅ 平台 OAuth + 自身授权服务器；PKCE/device/CodeBuddy 全链路单测通过 |
 | `media.go` | `routers/proxy.py` 媒体段 | ✅ 五类媒体端点（含 Gemini 转换与 multipart），501 桩已移除 |
 | `multi.go` | `routers/proxy.py` multi 段 | ✅ 多目标聚合 + 流式首成功，501 桩已移除 |
+| `plugins.go` / `plugin_endpoints.go` | `routers/plugins.py` + `script_plugins.py` | ✅ 插件 CRUD/运行/审计 + 定时执行；Python 运行时插件标记不支持 |
 | `strategies.go` | `routers/strategies.py` | ✅ CRUD + 规则嵌套事务 |
 | `logs.go` / `dashboard.go` | 同名 | ✅ |
 | `conversations.go` / `client_keys.go` | 同名 | ✅ |

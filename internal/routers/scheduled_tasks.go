@@ -1,17 +1,18 @@
-// scheduled_tasks.go 对应 Python app/routers/scheduled_tasks.py（任务 CRUD）。
-// 任务执行依赖脚本插件系统（阶段 5），此处提供完整管理与排程校验，
-// 触发执行留桩（写 ScheduledTaskRun 记录）。
+// scheduled_tasks.go 对应 Python app/routers/scheduled_tasks.py（任务 CRUD + 执行）。
 package routers
 
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	"github.com/licorxj/localrouter/internal/models"
+	"github.com/licorxj/localrouter/internal/plugins"
 	"github.com/licorxj/localrouter/internal/scheduler"
 	"github.com/licorxj/localrouter/internal/types"
 )
@@ -142,14 +143,38 @@ func computeNextRun(t *models.ScheduledTask) string {
 func RegisterScheduledTasks(r *gin.Engine, db *gorm.DB) {
 	g := r.Group("/api/scheduled-tasks")
 
-	g.GET("", func(c *gin.Context) {
-		var list []models.ScheduledTask
-		db.Order("id DESC").Find(&list)
-		out := []gin.H{}
-		for i := range list {
-			out = append(out, taskToOut(&list[i]))
+	// 用 catch-all 兼容 /runs、/stats 与 /{taskID}/runs（Gin 不允许静态段与通配符同层）。
+	g.GET("/*rest", func(c *gin.Context) {
+		rest := strings.Trim(c.Param("rest"), "/")
+		switch {
+		case rest == "":
+			var list []models.ScheduledTask
+			db.Order("id DESC").Find(&list)
+			out := []gin.H{}
+			for i := range list {
+				out = append(out, taskToOut(&list[i]))
+			}
+			c.JSON(http.StatusOK, gin.H{"ok": true, "tasks": out})
+		case rest == "runs":
+			writeTaskRuns(c, db, 0, 200)
+		case rest == "stats":
+			var total, ok, failed int64
+			db.Model(&models.ScheduledTaskRun{}).Count(&total)
+			db.Model(&models.ScheduledTaskRun{}).Where("ok = ?", true).Count(&ok)
+			db.Model(&models.ScheduledTaskRun{}).Where("ok = ?", false).Count(&failed)
+			c.JSON(http.StatusOK, gin.H{"ok": true, "total": total, "success": ok, "failed": failed})
+		case strings.HasSuffix(rest, "/runs"):
+			parts := strings.Split(rest, "/")
+			if len(parts) == 2 {
+				if taskID, err := strconv.Atoi(parts[0]); err == nil {
+					writeTaskRuns(c, db, taskID, 100)
+					return
+				}
+			}
+			apiError(c, http.StatusNotFound, "not found")
+		default:
+			apiError(c, http.StatusNotFound, "not found")
 		}
-		c.JSON(http.StatusOK, gin.H{"ok": true, "tasks": out})
 	})
 
 	g.POST("", func(c *gin.Context) {
@@ -216,29 +241,31 @@ func RegisterScheduledTasks(r *gin.Engine, db *gorm.DB) {
 			apiError(c, http.StatusNotFound, "任务不存在")
 			return
 		}
-		// 插件执行引擎在阶段 5 接入；此处记录一次待执行日志
-		run := models.ScheduledTaskRun{
-			TaskID: t.ID, TaskName: t.Name, PluginID: t.PluginID,
-			Trigger: "manual", OK: false, Error: "插件执行引擎待移植（阶段 5）",
-			FiredAt: types.Now(),
-		}
-		db.Create(&run)
-		c.JSON(http.StatusAccepted, gin.H{"ok": true, "message": "任务已排队（插件执行引擎待移植）", "run_id": run.ID})
+		run := plugins.ExecuteTask(db, &t, "manual")
+		c.JSON(http.StatusOK, gin.H{"ok": run.OK, "run": taskRunToOut(&run), "task": taskToOut(&t)})
 	})
+}
 
-	g.GET("/:taskID/runs", func(c *gin.Context) {
-		var runs []models.ScheduledTaskRun
-		db.Where("task_id = ?", c.Param("taskID")).Order("id DESC").Limit(100).Find(&runs)
-		out := []gin.H{}
-		for _, rn := range runs {
-			out = append(out, gin.H{
-				"id": rn.ID, "task_id": rn.TaskID, "task_name": rn.TaskName,
-				"plugin_id": rn.PluginID, "trigger": rn.Trigger,
-				"account_id": rn.AccountID, "account_name": rn.AccountName,
-				"ok": rn.OK, "result": rn.Result, "error": rn.Error,
-				"elapsed": rn.Elapsed, "fired_at": types.PyStr(rn.FiredAt),
-			})
-		}
-		c.JSON(http.StatusOK, gin.H{"ok": true, "runs": out})
-	})
+func taskRunToOut(rn *models.ScheduledTaskRun) gin.H {
+	return gin.H{
+		"id": rn.ID, "task_id": rn.TaskID, "task_name": rn.TaskName,
+		"plugin_id": rn.PluginID, "trigger": rn.Trigger,
+		"account_id": rn.AccountID, "account_name": rn.AccountName,
+		"ok": rn.OK, "result": rn.Result, "error": rn.Error,
+		"elapsed": rn.Elapsed, "fired_at": types.PyStr(rn.FiredAt),
+	}
+}
+
+func writeTaskRuns(c *gin.Context, db *gorm.DB, taskID, limit int) {
+	var runs []models.ScheduledTaskRun
+	q := db.Order("id DESC")
+	if taskID > 0 {
+		q = q.Where("task_id = ?", taskID)
+	}
+	q.Limit(limit).Find(&runs)
+	out := []gin.H{}
+	for i := range runs {
+		out = append(out, taskRunToOut(&runs[i]))
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "runs": out})
 }

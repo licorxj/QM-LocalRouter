@@ -22,6 +22,7 @@ import (
 	"github.com/licorxj/localrouter/internal/config"
 	"github.com/licorxj/localrouter/internal/database"
 	"github.com/licorxj/localrouter/internal/middleware"
+	"github.com/licorxj/localrouter/internal/plugins"
 	"github.com/licorxj/localrouter/internal/routers"
 	"github.com/licorxj/localrouter/internal/settings"
 	"github.com/licorxj/localrouter/internal/version"
@@ -66,9 +67,11 @@ func main() {
 	routers.RegisterAccounts(r, db)
 	routers.RegisterCLIImport(r, db)
 	routers.RegisterOAuth(r, db)
-	// TODO(移植): plugins / script_plugins /
-	// monitor / app_update / free_models / online_providers / cloud_meta
-	// T-05/T-07 已完成：accounts / cli_import / oauth 路由见上方注册。
+	routers.RegisterPlugins(r)
+	routers.RegisterScriptPlugins(r, db)
+	plugins.StartScheduler(db)
+	// TODO(移植): monitor / app_update / free_models / online_providers / cloud_meta
+	// T-05/T-07/T-10 已完成：accounts / cli_import / oauth / plugins 见上方注册。
 
 	// ---- 生产前端托管 ----
 	distDir := resolveFrontendDist()
