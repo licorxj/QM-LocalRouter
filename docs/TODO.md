@@ -102,12 +102,14 @@
 - **测试**：auth-code PKCE URL 断言、device flow pending→success 入库、自身授权服务器登录→code→token→重放拒绝、非 loopback redirect 拒绝；`go test ./...`、`go vet ./...` 全绿
 - **剩余**：真实平台浏览器授权（需用户参与）；WorkBuddy 专用浏览器授权协议未完整移植
 
-### T-08　媒体端点 ⬜
+### T-08　媒体端点 ✅（代码完成，待真实上游端到端）
 
-- **端点**：`/v1/embeddings`、`/v1/images/generations`、`/v1/audio/transcriptions`、`/v1/audio/speech`、`/v1/videos`
-- **现状**：`internal/routers/proxy.go:35` 返回 501
-- **源**：`forwarder.forward_embeddings/image/transcription/tts/video`（约 250 行）
-- **有利条件**：`internal/adapter` 已移植 `openai_image_to_gemini` / `openai_tts_to_gemini` / `video_request_to_gemini` 等转换函数，可直接用
+- **端点**：`/v1/embeddings`、`/v1/images/generations`、`/v1/audio/transcriptions`、`/v1/audio/speech`、`/v1/videos`、`GET /v1/videos/{task_id}`（普通路由 + `/k/{key}` 别名均注册）
+- **完成内容**：
+  - `internal/forward/media.go`：对齐 Python 五个 forwarder 方法，支持 `openai/custom` 与 `gemini` 两种上游（batchEmbedContents / :predict / :generateContent / 内联音频转录 / TTS 音频抽取 / Veo 视频）；Claude 上游显式拒绝
+  - `internal/routers/media.go`：媒体模型解析（`平台/模型id` 直连优先 + `model_type` 过滤）、Balancer 选 key、OpenAI 响应归一化（Gemini 图片转 b64_json、视频转 `video.generation`）、TTS 返回原始音频字节、转录支持 multipart
+  - 测试：httptest 上游覆盖 embeddings/image/speech/video/multipart transcription 全链路；`go test ./...`、`go vet ./...` 全绿
+- **注意**：媒体上游 client 与 chat 路径分离，`InsecureSkipVerify=true` 与 Python `ssl_relax` 对齐；视频查询需 `?_provider_id=<id>`
 
 ### T-09　多模型聚合 `/v1/multi/*` ⬜
 
@@ -168,7 +170,6 @@ internal/routers/api_keys.go:331  probeKey 分支桩
 internal/routers/providers.go:96  /supported 清单
 internal/routers/providers.go:101 /supported/{id}
 internal/routers/providers.go:105 /hot-providers
-internal/routers/proxy.go:35      媒体端点
 internal/routers/proxy.go:57      多模型聚合
 internal/routers/scheduled_tasks.go:2,219,226  插件执行引擎
 internal/routers/models_api.go:53 专用模型目录

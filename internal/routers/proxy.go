@@ -13,8 +13,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
-	"github.com/licorxj/localrouter/internal/adapter"
 	"github.com/licorxj/localrouter/internal/accessauth"
+	"github.com/licorxj/localrouter/internal/adapter"
 	"github.com/licorxj/localrouter/internal/forward"
 	"github.com/licorxj/localrouter/internal/models"
 )
@@ -32,25 +32,13 @@ func RegisterProxy(r *gin.Engine, db *gorm.DB) {
 	r.POST("/v1beta/models/*rest", auth, func(c *gin.Context) { geminiEndpoint(c, db) })
 	r.GET("/v1beta/models", auth, func(c *gin.Context) { geminiListModels(c, db) })
 
-	// 媒体类（阶段 3 的媒体 provider 适配器尚未移植）
-	r.POST("/v1/embeddings", auth, func(c *gin.Context) {
-		notPorted(c, "/v1/embeddings", "forwarder.forward_embeddings")
-	})
-	r.POST("/v1/images/generations", auth, func(c *gin.Context) {
-		notPorted(c, "/v1/images/generations", "forwarder.forward_image")
-	})
-	r.POST("/v1/audio/transcriptions", auth, func(c *gin.Context) {
-		notPorted(c, "/v1/audio/transcriptions", "forwarder.forward_transcription")
-	})
-	r.POST("/v1/audio/speech", auth, func(c *gin.Context) {
-		notPorted(c, "/v1/audio/speech", "forwarder.forward_tts")
-	})
-	r.POST("/v1/videos", auth, func(c *gin.Context) {
-		notPorted(c, "/v1/videos", "forwarder.forward_video")
-	})
-	r.GET("/v1/videos/:taskID", auth, func(c *gin.Context) {
-		notPorted(c, "/v1/videos/{task_id}", "forwarder.forward_video_get")
-	})
+	// 媒体类（T-08）
+	r.POST("/v1/embeddings", auth, func(c *gin.Context) { embeddingsEndpoint(c, db) })
+	r.POST("/v1/images/generations", auth, func(c *gin.Context) { imageGenerationsEndpoint(c, db) })
+	r.POST("/v1/audio/transcriptions", auth, func(c *gin.Context) { transcriptionsEndpoint(c, db) })
+	r.POST("/v1/audio/speech", auth, func(c *gin.Context) { speechEndpoint(c, db) })
+	r.POST("/v1/videos", auth, func(c *gin.Context) { videosEndpoint(c, db) })
+	r.GET("/v1/videos/:taskID", auth, func(c *gin.Context) { videoStatusEndpoint(c, db) })
 
 	// 多模型聚合（阶段 3）
 	r.POST("/v1/multi/chat/completions", auth, func(c *gin.Context) {
@@ -71,6 +59,12 @@ func RegisterProxy(r *gin.Engine, db *gorm.DB) {
 	k.POST("/v1beta/models/*rest", func(c *gin.Context) { geminiEndpoint(c, db) })
 	k.GET("/v1beta/models", func(c *gin.Context) { geminiListModels(c, db) })
 	k.GET("/v1/models", func(c *gin.Context) { modelsEndpoint(c, db) })
+	k.POST("/v1/embeddings", func(c *gin.Context) { embeddingsEndpoint(c, db) })
+	k.POST("/v1/images/generations", func(c *gin.Context) { imageGenerationsEndpoint(c, db) })
+	k.POST("/v1/audio/transcriptions", func(c *gin.Context) { transcriptionsEndpoint(c, db) })
+	k.POST("/v1/audio/speech", func(c *gin.Context) { speechEndpoint(c, db) })
+	k.POST("/v1/videos", func(c *gin.Context) { videosEndpoint(c, db) })
+	k.GET("/v1/videos/:taskID", func(c *gin.Context) { videoStatusEndpoint(c, db) })
 }
 
 // readBody 读取并解析 JSON body。
@@ -102,7 +96,7 @@ func legacyCompletions(c *gin.Context, db *gorm.DB) {
 	}
 	prompt, _ := body["prompt"].(string)
 	chat := adapter.M{
-		"model": body["model"],
+		"model":    body["model"],
 		"messages": adapter.S{adapter.M{"role": "user", "content": prompt}},
 	}
 	if v, exists := body["max_tokens"]; exists {
@@ -231,7 +225,7 @@ func geminiListModels(c *gin.Context, db *gorm.DB) {
 	for _, s := range strategies {
 		out = append(out, gin.H{
 			"name": "models/" + s.Name, "id": s.Name, "object": "model",
-			"displayName": s.Name,
+			"displayName":                s.Name,
 			"supportedGenerationMethods": []string{"generateContent", "streamGenerateContent"},
 		})
 	}
