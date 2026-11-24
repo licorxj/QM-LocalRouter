@@ -45,6 +45,7 @@
 | 2c | 转发核心 + proxy 全端点（端到端验证） | ✅ 完成 |
 | 2d | 负载均衡完整语义（规则/key 策略、冷却、阈值、轮询） | ✅ 完成 |
 | 3 | 逆向 provider（WorkBuddy / Qoder / ZCode / OpenCode / Cline / 本地CLI） | 🟡 **部分完成**：五个逆向 provider + 本地 CLI 导入/账号页最小可用；待真实账号端到端 |
+| 3b | OAuth 登录（平台授权 + 本机授权服务器） | ✅ **代码完成**：PKCE/device/CodeBuddy 流程、`/oauth/authorize` + `/oauth/token`、`oauth_probe_headers`；待真实平台端到端 |
 | 4 | 调度器 / 服务管理 / 开机自启 / 周边端点 | 🟡 部分完成 |
 | 5 | 插件系统重设计 | ❌ 未开始 |
 | 6 | 桌面壳 / 最终打包 | 🟡 单 exe 完成，原生窗口壳未做 |
@@ -75,6 +76,7 @@
 | **Cline provider** | `internal/providers/cline`（protocol/client） | 45 例黄金样本全绿；`Bearer workos:` + 指纹头 + 剥离 max_tokens + 免费通道强制 stream 聚合；三处接入完成；待真实 workos token 端到端 |
 | **本地 CLI 导入** | `internal/localcli` + `internal/crypto/zcode_blob.go` | 10 平台目录/六种凭据文件扫描/Fernet 入库/刷新 + ZCode enc:v1 AES-GCM 跨语言验证；Cline 浏览器授权可用 |
 | **账号接入中心** | `internal/accounts` + `routers/accounts.go` | 25 平台目录、账号卡片（无 token）；`/api/accounts` 与 `/api/cli/*` 已注册，前端页面可直接驱动 |
+| **OAuth 登录** | `internal/oauth` + `routers/oauth.go` | 内置 9 个 profile；PKCE/device/CodeBuddy + 自身 `/oauth/authorize`/`token`；`oauth_probe_headers` 已接；平台实弹待用户 |
 | 前端托管 | `internal/routers/spa.go` + `embed.go` | 移走磁盘前端后单 exe 仍能服务首页/JS |
 | 开机自启 | `internal/system` | Windows VBS 脚本 |
 
@@ -146,6 +148,7 @@ Y:\localrouter-go\
 │   ├── providers\cline\          ★ Cline / ClinePass 账号（protocol/client + golden_test）
 │   ├── localcli\                 ★ 本机 CLI 凭据扫描/导入/刷新 + Cline 浏览器会话
 │   ├── accounts\                 账号中心平台目录与卡片 DTO
+│   ├── oauth\                    ★ 平台 OAuth 流程 + 内置 oauth_profiles.json
 │   ├── accessauth\               入站鉴权 + 端点分组
 │   ├── browserauth\              PBKDF2 + 手写 HS256 JWT
 │   ├── middleware\               动态 CORS
@@ -165,6 +168,7 @@ Y:\localrouter-go\
 | `api_keys.go` | `routers/api_keys.py` | ✅ CRUD + 批量测试；Qoder/ZCode/OpenCode/Cline 专用探测已接 |
 | `models_api.go` | `routers/models.py` | ✅ CRUD + fetch/sync + test；Qoder/ZCode/OpenCode/Cline 专用目录已接 |
 | `accounts.go` / `cli_import.go` | `routers/accounts.py` + `cli_import.py` | ✅ 账号页最小可用 + CLI 检测/导入/Cline 浏览器回调；额度/插件/EchoBird 账号待做 |
+| `oauth.go` | `routers/oauth_flow.py` + `oauth_login.py` | ✅ 平台 OAuth + 自身授权服务器；PKCE/device/CodeBuddy 全链路单测通过 |
 | `strategies.go` | `routers/strategies.py` | ✅ CRUD + 规则嵌套事务 |
 | `logs.go` / `dashboard.go` | 同名 | ✅ |
 | `conversations.go` / `client_keys.go` | 同名 | ✅ |

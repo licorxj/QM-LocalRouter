@@ -16,7 +16,9 @@ import (
 
 	"github.com/licorxj/localrouter/internal/crypto"
 	"github.com/licorxj/localrouter/internal/keyhealth"
+	"github.com/licorxj/localrouter/internal/localcli"
 	"github.com/licorxj/localrouter/internal/models"
+	"github.com/licorxj/localrouter/internal/oauth"
 	"github.com/licorxj/localrouter/internal/providers/cline"
 	"github.com/licorxj/localrouter/internal/providers/opencode"
 	"github.com/licorxj/localrouter/internal/providers/qoder"
@@ -453,8 +455,15 @@ func probeKey(db *gorm.DB, provider *models.Provider, key *models.ApiKey) gin.H 
 	httpClient := &http.Client{Timeout: 15 * time.Second}
 	switch provider.Protocol {
 	case "openai":
-		// TODO(阶段3): OAuth key 补平台指纹头（oauth_probe_headers）
-		resp, err := httpClient.Get(strings.TrimRight(provider.BaseURL, "/") + "/models")
+		req, reqErr := http.NewRequest(http.MethodGet,
+			strings.TrimRight(provider.BaseURL, "/")+"/models", nil)
+		if reqErr != nil {
+			return res(false, truncateStr(reqErr.Error(), 200), keyhealth.KindOther, 0)
+		}
+		for k, v := range oauthProbeHeaders(provider, key, realKey) {
+			req.Header.Set(k, v)
+		}
+		resp, err := httpClient.Do(req)
 		if err != nil {
 			return res(false, truncateStr(err.Error(), 200), keyhealth.ClassifyError(err), 0)
 		}
@@ -503,6 +512,36 @@ func probeKey(db *gorm.DB, provider *models.Provider, key *models.ApiKey) gin.H 
 	default:
 		return res(false, "Test not supported for custom protocol", "", 0)
 	}
+}
+
+// oauthProbeHeaders 对应 Python oauth_probe_headers：带上平台指纹头与 Bearer。
+// 专用 provider 分支（Qoder/ZCode/OpenCode/Cline）在此之前已经返回，不会走到这里。
+func oauthProbeHeaders(provider *models.Provider, key *models.ApiKey, realKey string) map[string]string {
+	h := map[string]string{}
+	addExtra := func(extra map[string]any) {
+		for k, v := range extra {
+			if s, ok := v.(string); ok && s != "" {
+				h[k] = s
+			}
+		}
+	}
+	profileID := key.OAuthProfile
+	if platform, ok := localcli.Get(profileID); ok {
+		if extra, ok := platform.Upstream["extra_headers"].(map[string]any); ok {
+			addExtra(extra)
+		}
+	}
+	if profile := oauth.GetProfile(profileID); profile != nil {
+		if upstream, ok := profile["upstream"].(map[string]any); ok {
+			if extra, ok := upstream["extra_headers"].(map[string]any); ok {
+				addExtra(extra)
+			}
+		}
+	}
+	if !strings.EqualFold(provider.AuthType, "none") && realKey != "" {
+		h["Authorization"] = "Bearer " + realKey
+	}
+	return h
 }
 
 // applyKeyProbe 对应 _apply_key_probe：探测结果记账。

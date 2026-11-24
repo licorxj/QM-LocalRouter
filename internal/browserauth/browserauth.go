@@ -137,6 +137,13 @@ func IsLoginConfigured() bool {
 	return settings.GetString(settings.Get(), "admin_password_hash", "") != ""
 }
 
+// AdminCredentials 对应 Python _get_admin_credentials，返回 (用户名, 是否已配置)。
+func AdminCredentials() (string, bool) {
+	data := settings.Get()
+	configured := settings.GetString(data, "admin_password_hash", "") != ""
+	return settings.GetString(data, "admin_username", "admin"), configured
+}
+
 func expAsInt64(v any) int64 {
 	switch x := v.(type) {
 	case float64:

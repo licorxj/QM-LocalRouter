@@ -1,7 +1,8 @@
 // LocalRouter (Go) —— LLM API 网关，Python 版的 Go 重写。
 //
 // 启动流程对应 Python app/main.py 的 lifespan：
-//   init_db → seed → (TODO: 调度器/apiserver 恢复) → HTTP 服务 → 优雅停机
+//
+//	init_db → seed → (TODO: 调度器/apiserver 恢复) → HTTP 服务 → 优雅停机
 package main
 
 import (
@@ -64,9 +65,10 @@ func main() {
 	routers.RegisterProxy(r, db)
 	routers.RegisterAccounts(r, db)
 	routers.RegisterCLIImport(r, db)
-	// TODO(移植): oauth_* / plugins / script_plugins /
+	routers.RegisterOAuth(r, db)
+	// TODO(移植): plugins / script_plugins /
 	// monitor / app_update / free_models / online_providers / cloud_meta
-	// T-05 已完成：accounts / cli_import 路由见上方注册。
+	// T-05/T-07 已完成：accounts / cli_import / oauth 路由见上方注册。
 
 	// ---- 生产前端托管 ----
 	distDir := resolveFrontendDist()

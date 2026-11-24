@@ -89,12 +89,18 @@
 
 ## P1 — 功能完整性
 
-### T-07　OAuth 登录流程 ⬜
+### T-07　OAuth 登录流程 ✅（代码完成，待真实平台端到端）
 
 - **源**：`routers/oauth_flow.py`(148)、`routers/oauth_login.py`(218)、`services/oauth_providers.py`(667)
-- **复用**：`data/oauth_profiles.json`（数据驱动配置，原样可用）
-- **现状**：Go 已有 `browserauth`（PBKDF2 + HS256 JWT）、`accessauth`（虚拟 Key），但缺浏览器 OAuth 授权端点
-- **要点**：PKCE auth-code、device flow、loopback 回调；`oauth_probe_headers` 平台指纹头（也用于 `api_keys.go:375` 探测桩）
+- **数据**：`data/oauth_profiles.json` → 已内置到 `internal/oauth/oauth_profiles.json`（用户同名文件可覆盖/补 client_id）
+- **完成内容**：
+  - `internal/oauth/profiles.go`：嵌入 9 个平台配置（Claude/Codex/GitHub Copilot/Kimi/CodeBuddy CN/xAI/Openference/GitLab Duo），支持数据目录覆盖
+  - `internal/oauth/session.go`：PKCE auth-code 会话（verifier/challenge/state/loopback）、device flow（含 `authorization_pending`/`slow_down`、token_params/headers）、CodeBuddy 设备流、`exchange_url` 二次兑换、`StoreKey` / `EnsureFreshToken` / `EnsureProvider`
+  - `internal/routers/oauth.go`：`/api/oauth/{start,callback,status,profiles,refresh}` + 自身授权服务器 `/oauth/authorize`（HTML 登录页，仅允许 loopback redirect）、`/oauth/token`（PKCE S256/plain、一次性 code）、`/api/auth/{status,credentials,login}`，复用 `browserauth` JWT
+  - `api_keys.go` 的 `oauth_probe_headers` 桩已实现：合并平台 `upstream.extra_headers` 并补 Bearer
+  - Cline 浏览器授权复用 T-05 的 `/api/cli/browser-start|callback|status`
+- **测试**：auth-code PKCE URL 断言、device flow pending→success 入库、自身授权服务器登录→code→token→重放拒绝、非 loopback redirect 拒绝；`go test ./...`、`go vet ./...` 全绿
+- **剩余**：真实平台浏览器授权（需用户参与）；WorkBuddy 专用浏览器授权协议未完整移植
 
 ### T-08　媒体端点 ⬜
 
@@ -153,13 +159,12 @@
 
 ```
 main.go:4                         调度器/apiserver 启动恢复
-main.go:65                        oauth_* / plugins / monitor 等路由注册
+main.go:65                        plugins / monitor 等路由注册
 internal/forward/forwarder.go:5   逆向 provider 注释（WorkBuddy 已接入，其余待做）
 internal/forward/forwarder.go:107 非标准协议的错误提示
 internal/balancer/balancer.go:57  failover 语义对齐
 internal/balancer/balancer.go:73  轮询下标偏移核对
 internal/routers/api_keys.go:331  probeKey 分支桩
-internal/routers/api_keys.go:375  OAuth 指纹头
 internal/routers/providers.go:96  /supported 清单
 internal/routers/providers.go:101 /supported/{id}
 internal/routers/providers.go:105 /hot-providers
