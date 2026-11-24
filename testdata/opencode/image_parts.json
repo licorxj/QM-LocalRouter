@@ -1,0 +1,74 @@
+[
+  {
+    "name": "none",
+    "args": [
+      null
+    ],
+    "expected": []
+  },
+  {
+    "name": "data_url",
+    "args": [
+      [
+        {
+          "type": "image_url",
+          "image_url": {
+            "url": "data:image/png;base64,AAAA"
+          }
+        }
+      ]
+    ],
+    "expected": [
+      {
+        "type": "file",
+        "mime": "image/png",
+        "filename": "image.png",
+        "url": "data:image/png;base64,AAAA"
+      }
+    ]
+  },
+  {
+    "name": "anthropic",
+    "args": [
+      [
+        {
+          "type": "image",
+          "source": {
+            "type": "base64",
+            "media_type": "image/jpeg",
+            "data": "BBBB"
+          }
+        }
+      ]
+    ],
+    "expected": [
+      {
+        "type": "file",
+        "mime": "image/jpeg",
+        "filename": "image.png",
+        "url": "data:image/jpeg;base64,BBBB"
+      }
+    ]
+  },
+  {
+    "name": "remote_skip",
+    "args": [
+      [
+        {
+          "type": "image_url",
+          "image_url": {
+            "url": "https://x/y.png"
+          }
+        }
+      ]
+    ],
+    "expected": [
+      {
+        "type": "file",
+        "mime": "image/png",
+        "filename": "image.png",
+        "url": "https://x/y.png"
+      }
+    ]
+  }
+]

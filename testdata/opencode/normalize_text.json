@@ -1,0 +1,37 @@
+[
+  {
+    "name": "none",
+    "args": [
+      null
+    ],
+    "expected": ""
+  },
+  {
+    "name": "str",
+    "args": [
+      "hello"
+    ],
+    "expected": "hello"
+  },
+  {
+    "name": "parts",
+    "args": [
+      [
+        {
+          "type": "text",
+          "text": "a"
+        },
+        {
+          "type": "input_text",
+          "text": "b"
+        },
+        "plain",
+        {
+          "type": "image_url",
+          "image_url": {}
+        }
+      ]
+    ],
+    "expected": "a\nb\nplain"
+  }
+]

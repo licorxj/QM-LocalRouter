@@ -41,13 +41,18 @@
 - **关键事实**（真实 app.db 验证）：`auth_type=zcode`、`oauth_profile=zcode`，key_value 解密后=JWT（对话凭据），oauth_refresh=refresh token（不用）；ZCode 无目录 API，静态 2 模型；temperature 默认 0.7、流式 timeout=max(strategy,600)
 - **剩余验收**：真实 JWT 跑通非流式 + 流式，确认指纹头不被 WAF 拦截
 
-### T-03　OpenCode provider ⬜
+### T-03　OpenCode provider ✅（代码完成，待真实账号端到端）
 
 - **影响**：用户平台"OpenCode Zen 免费车道"（8 请求）
 - **源**：`services/opencode.py`(863)
-- **目标**：`internal/providers/opencode/`
-- **要点**：Basic(opencode:password) + session/prompt/poll 协议 + 流式；`OpenCodeError`
-- **注意**：之前 agent 留下过 `internal/providers/opencode/tools.go` 半成品（已删除），不要直接沿用
+- **目标**：`internal/providers/opencode/` ← **已实现**
+- **完成内容**：
+  - `protocol.go`：错误提取、Basic 认证、effort 映射、文本规范化、图片提取、模型解析、工具注册表/系统注入/`<tool_call>` 解析（含流式 filter）、parts 构造、poll snapshot
+  - `client.go`：request/health/listModels、createSession/prompt/deleteSession、SSE 订阅（嵌套 payload 解包 + sync 去重 + partID→type 映射 + 工具感知 + 中间 stop 忽略）、三段超时、降级轮询、ChatCompletion/StreamChunks
+  - 黄金样本：`testdata/opencode/*.json` 共 44 例，录制脚本 `scripts/record_opencode_golden.py`；`golden_test.go` 全绿
+  - 接入：forwarder 非流式/流式分派（`oauth_profile=opencode` 识别）、api_keys health 探测、models_api 动态目录
+- **关键事实**：识别靠 `oauth_profile=opencode`（CLI 导入账号，Basic 密码=key_value，直连 opencode serve 4096）；用户现有的 `base_url=127.0.0.1:12005`/`auth_type=api_key` 是 apiserver 插件网关，走通用 openai 路径，**不受影响**
+- **剩余验收**：真实 opencode serve + CLI 账号跑通（需用户环境）
 
 ### T-04　Cline provider ⬜
 

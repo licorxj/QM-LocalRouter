@@ -1,0 +1,120 @@
+[
+  {
+    "name": "simple",
+    "args": [
+      [
+        {
+          "role": "user",
+          "content": "hi"
+        },
+        {
+          "role": "assistant",
+          "content": "hello"
+        }
+      ]
+    ],
+    "expected": [
+      null,
+      [
+        {
+          "type": "text",
+          "text": "USER: hi"
+        },
+        {
+          "type": "text",
+          "text": "ASSISTANT: hello"
+        }
+      ]
+    ]
+  },
+  {
+    "name": "system",
+    "args": [
+      [
+        {
+          "role": "system",
+          "content": "rules"
+        },
+        {
+          "role": "user",
+          "content": "q"
+        }
+      ]
+    ],
+    "expected": [
+      "rules",
+      [
+        {
+          "type": "text",
+          "text": "USER: q"
+        }
+      ]
+    ]
+  },
+  {
+    "name": "tool_result",
+    "args": [
+      [
+        {
+          "role": "assistant",
+          "content": "a"
+        },
+        {
+          "role": "tool",
+          "name": "t1",
+          "content": "result"
+        }
+      ]
+    ],
+    "expected": [
+      null,
+      [
+        {
+          "type": "text",
+          "text": "ASSISTANT: a"
+        },
+        {
+          "type": "text",
+          "text": "TOOL_RESULT[t1]: result"
+        }
+      ]
+    ]
+  },
+  {
+    "name": "with_image",
+    "args": [
+      [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "see"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA"
+              }
+            }
+          ]
+        }
+      ]
+    ],
+    "expected": [
+      null,
+      [
+        {
+          "type": "text",
+          "text": "USER: see"
+        },
+        {
+          "type": "file",
+          "mime": "image/png",
+          "filename": "image.png",
+          "url": "data:image/png;base64,AAAA"
+        }
+      ]
+    ]
+  }
+]

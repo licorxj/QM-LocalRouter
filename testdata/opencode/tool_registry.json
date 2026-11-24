@@ -1,0 +1,58 @@
+[
+  {
+    "name": "empty",
+    "args": [
+      []
+    ],
+    "expected": []
+  },
+  {
+    "name": "one",
+    "args": [
+      [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_weather",
+            "description": "Get weather",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ]
+    ],
+    "expected": [
+      {
+        "name": "get_weather",
+        "namespaced_name": "ext_get_weather",
+        "description": "Get weather",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "city": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "no_name",
+    "args": [
+      [
+        {
+          "type": "function",
+          "function": {}
+        }
+      ]
+    ],
+    "expected": []
+  }
+]

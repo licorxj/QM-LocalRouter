@@ -1,0 +1,156 @@
+[
+  {
+    "name": "none",
+    "args": [
+      "plain text",
+      [
+        {
+          "name": "get_weather",
+          "namespaced_name": "ext_get_weather",
+          "description": "Get weather",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    ],
+    "expected": [
+      "plain text",
+      []
+    ]
+  },
+  {
+    "name": "one",
+    "args": [
+      "before <tool_call>{\"name\":\"get_weather\",\"arguments\":{\"city\":\"X\"}}</tool_call> after",
+      [
+        {
+          "name": "get_weather",
+          "namespaced_name": "ext_get_weather",
+          "description": "Get weather",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    ],
+    "expected": [
+      "before  after",
+      [
+        {
+          "index": 0,
+          "id": "call_0000000000000000",
+          "type": "function",
+          "function": {
+            "name": "get_weather",
+            "arguments": "{\"city\": \"X\"}"
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "name": "array",
+    "args": [
+      "<tool_call>[{\"name\":\"get_weather\",\"arguments\":{\"city\":\"Y\"}},{\"name\":\"get_weather\",\"arguments\":{\"city\":\"Z\"}}]</tool_call>",
+      [
+        {
+          "name": "get_weather",
+          "namespaced_name": "ext_get_weather",
+          "description": "Get weather",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    ],
+    "expected": [
+      "",
+      [
+        {
+          "index": 0,
+          "id": "call_0000000000000000",
+          "type": "function",
+          "function": {
+            "name": "get_weather",
+            "arguments": "{\"city\": \"Y\"}"
+          }
+        },
+        {
+          "index": 1,
+          "id": "call_0000000000000000",
+          "type": "function",
+          "function": {
+            "name": "get_weather",
+            "arguments": "{\"city\": \"Z\"}"
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "name": "unknown",
+    "args": [
+      "<tool_call>{\"name\":\"nope\",\"arguments\":{}}</tool_call>",
+      [
+        {
+          "name": "get_weather",
+          "namespaced_name": "ext_get_weather",
+          "description": "Get weather",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    ],
+    "expected": [
+      "<tool_call>{\"name\":\"nope\",\"arguments\":{}}</tool_call>",
+      []
+    ]
+  },
+  {
+    "name": "bad_json",
+    "args": [
+      "<tool_call>not json</tool_call>",
+      [
+        {
+          "name": "get_weather",
+          "namespaced_name": "ext_get_weather",
+          "description": "Get weather",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    ],
+    "expected": [
+      "<tool_call>not json</tool_call>",
+      []
+    ]
+  }
+]

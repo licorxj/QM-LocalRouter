@@ -1,0 +1,54 @@
+[
+  {
+    "name": "empty",
+    "args": [
+      [],
+      null
+    ],
+    "expected": ""
+  },
+  {
+    "name": "one",
+    "args": [
+      [
+        {
+          "name": "get_weather",
+          "namespaced_name": "ext_get_weather",
+          "description": "Get weather",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      null
+    ],
+    "expected": "你可以使用以下工具。需要调用工具时，必须输出如下格式的块（可多个，块外不要写其它内容）：\n\n<tool_call>\n{\"name\": \"<工具名>\", \"arguments\": {<参数 JSON 对象>}}\n</tool_call>\n\n可用工具：\n- get_weather：Get weather\n  参数 schema：{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}}"
+  },
+  {
+    "name": "forced",
+    "args": [
+      [
+        {
+          "name": "get_weather",
+          "namespaced_name": "ext_get_weather",
+          "description": "Get weather",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "get_weather"
+    ],
+    "expected": "你可以使用以下工具。需要调用工具时，必须输出如下格式的块（可多个，块外不要写其它内容）：\n\n<tool_call>\n{\"name\": \"<工具名>\", \"arguments\": {<参数 JSON 对象>}}\n</tool_call>\n\n可用工具：\n- get_weather：Get weather\n  参数 schema：{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}}\n\n本次必须调用工具 `get_weather`，直接输出对应的 <tool_call> 块，不要回答其它内容。"
+  }
+]

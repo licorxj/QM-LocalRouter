@@ -1,0 +1,42 @@
+[
+  {
+    "name": "no_slash",
+    "args": [
+      "ling-3.1-flash-free"
+    ],
+    "expected": {
+      "providerID": "opencode",
+      "modelID": "ling-3.1-flash-free"
+    }
+  },
+  {
+    "name": "with_slash",
+    "args": [
+      "opencode/ling-3.1-flash-free"
+    ],
+    "expected": {
+      "providerID": "opencode",
+      "modelID": "ling-3.1-flash-free"
+    }
+  },
+  {
+    "name": "empty",
+    "args": [
+      ""
+    ],
+    "expected": {
+      "providerID": "opencode",
+      "modelID": "ling-3.1-flash-free"
+    }
+  },
+  {
+    "name": "multi_slash",
+    "args": [
+      "p/mid/extra"
+    ],
+    "expected": {
+      "providerID": "p",
+      "modelID": "mid/extra"
+    }
+  }
+]

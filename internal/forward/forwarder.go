@@ -29,6 +29,7 @@ import (
 	"github.com/licorxj/localrouter/internal/keyhealth"
 	"github.com/licorxj/localrouter/internal/models"
 	"github.com/licorxj/localrouter/internal/settings"
+	"github.com/licorxj/localrouter/internal/providers/opencode"
 	"github.com/licorxj/localrouter/internal/providers/qoder"
 	"github.com/licorxj/localrouter/internal/providers/workbuddy"
 	"github.com/licorxj/localrouter/internal/providers/zcode"
@@ -165,6 +166,18 @@ func ForwardOnce(ctx context.Context, db *gorm.DB, provider *models.Provider, mo
 		b, _ := json.Marshal(result)
 		return &UpstreamResult{StatusCode: 200, Body: b, Completion: result}, nil
 	}
+	if isOpenCode(key) {
+		result, err := callOpenCode(ctx, provider, plainKey, model.ModelID, body, false)
+		if err != nil {
+			if oe, ok := err.(*opencode.OpenCodeError); ok {
+				return openCodeErrorResult(oe), nil
+			}
+			return nil, err
+		}
+		result["model"] = model.ModelID
+		b, _ := json.Marshal(result)
+		return &UpstreamResult{StatusCode: 200, Body: b, Completion: result}, nil
+	}
 	req, err := buildRequest(ctx, provider, model, plainKey, body, false, strategyTimeout)
 	if err != nil {
 		return nil, err
@@ -267,6 +280,29 @@ func ForwardStream(ctx context.Context, dst io.Writer, provider *models.Provider
 		if err != nil {
 			if ze, ok := err.(*zcode.ZcodeError); ok {
 				writeSSE(dst, flusher, string(zcodeErrorBytes(ze)))
+			}
+			return prompt, completion, err
+		}
+		writeSSE(dst, flusher, "[DONE]")
+		return prompt, completion, nil
+	}
+	if isOpenCode(key) {
+		flusher, _ := dst.(http.Flusher)
+		prompt, completion := 0, 0
+		err := callOpenCodeStream(ctx, provider, plainKey, model.ModelID, body, func(chunk adapter.M) error {
+			chunk["model"] = model.ModelID
+			if u := asM(chunk["usage"]); u != nil {
+				if v := num(u["prompt_tokens"]); v > 0 { prompt = v }
+				if v := num(u["completion_tokens"]); v > 0 { completion = v }
+			}
+			b, _ := json.Marshal(chunk)
+			writeSSE(dst, flusher, string(b))
+			return nil
+		})
+		if err != nil {
+			if oe, ok := err.(*opencode.OpenCodeError); ok {
+				b, _ := json.Marshal(adapter.M{"error": adapter.M{"message": oe.Message, "type": oe.Code, "code": oe.Code}})
+				writeSSE(dst, flusher, string(b))
 			}
 			return prompt, completion, err
 		}
@@ -662,6 +698,59 @@ func zcodeErrorResult(e *zcode.ZcodeError) *UpstreamResult {
 	status := e.Status
 	if status <= 0 { status = 502 }
 	b := zcodeErrorBytes(e)
+	var completion adapter.M
+	_ = json.Unmarshal(b, &completion)
+	return &UpstreamResult{StatusCode: status, Body: b, Completion: completion}
+}
+
+// isOpenCode 判断 key 是否为 CLI 导入的 opencode 账号（oauth_profile=opencode）。
+// 注意：本地网关式（base_url=127.0.0.1:12005、auth_type=api_key）不是此路径，走通用 openai。
+func isOpenCode(key *models.ApiKey) bool {
+	return key != nil && key.OAuthProfile == "opencode"
+}
+
+// opencodeBody 从 OpenAI 请求体提取 OpenCode 调用参数。
+func opencodeBody(body adapter.M, baseURL, password string) (*opencode.Client, []any, string, float64, *int, []any, any, time.Duration) {
+	timeout := 600 * time.Second
+	messages, _ := body["messages"].([]any)
+	effort, _ := body["reasoning_effort"].(string)
+	if effort == "" {
+		if r, ok := body["reasoning"].(adapter.M); ok {
+			effort, _ = r["effort"].(string)
+		}
+	}
+	temperature := 0.7
+	if v, ok := body["temperature"].(float64); ok {
+		temperature = v
+	}
+	var maxTokens *int
+	if v := num(body["max_tokens"]); v > 0 {
+		n := v
+		maxTokens = &n
+	} else if v := num(body["max_completion_tokens"]); v > 0 {
+		n := v
+		maxTokens = &n
+	}
+	tools, _ := body["tools"].([]any)
+	return opencode.NewClient(baseURL, password, timeout), messages, effort, temperature, maxTokens, tools, body["tool_choice"], timeout
+}
+
+func callOpenCode(ctx context.Context, provider *models.Provider, password, modelID string, body adapter.M, stream bool) (adapter.M, error) {
+	client, messages, effort, temperature, maxTokens, tools, choice, _ := opencodeBody(body, provider.BaseURL, password)
+	return client.ChatCompletion(ctx, messages, modelID, effort, temperature, maxTokens, tools, choice)
+}
+
+func callOpenCodeStream(ctx context.Context, provider *models.Provider, password, modelID string, body adapter.M, onChunk func(adapter.M) error) error {
+	client, messages, effort, temperature, maxTokens, tools, choice, _ := opencodeBody(body, provider.BaseURL, password)
+	return client.StreamChunks(ctx, messages, modelID, effort, temperature, maxTokens, tools, choice, onChunk)
+}
+
+func openCodeErrorResult(e *opencode.OpenCodeError) *UpstreamResult {
+	status := e.Status
+	if status <= 0 {
+		status = 502
+	}
+	b, _ := json.Marshal(adapter.M{"error": adapter.M{"message": e.Message, "type": e.Code, "code": e.Code}})
 	var completion adapter.M
 	_ = json.Unmarshal(b, &completion)
 	return &UpstreamResult{StatusCode: status, Body: b, Completion: completion}

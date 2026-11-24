@@ -1,0 +1,81 @@
+[
+  {
+    "name": "simple",
+    "args": [
+      [
+        {
+          "info": {
+            "role": "assistant",
+            "finish": "stop"
+          },
+          "parts": [
+            {
+              "type": "text",
+              "text": "answer"
+            },
+            {
+              "type": "reasoning",
+              "text": "think"
+            }
+          ]
+        }
+      ]
+    ],
+    "expected": {
+      "content": "answer",
+      "reasoning": "think",
+      "error": null,
+      "done": true
+    }
+  },
+  {
+    "name": "error",
+    "args": [
+      {
+        "messages": [
+          {
+            "info": {
+              "role": "assistant",
+              "error": {
+                "message": "oops"
+              }
+            },
+            "parts": []
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "content": "",
+      "reasoning": "",
+      "error": {
+        "message": "oops"
+      },
+      "done": true
+    }
+  },
+  {
+    "name": "incomplete",
+    "args": [
+      [
+        {
+          "info": {
+            "role": "assistant"
+          },
+          "parts": [
+            {
+              "type": "text",
+              "text": "partial"
+            }
+          ]
+        }
+      ]
+    ],
+    "expected": {
+      "content": "partial",
+      "reasoning": "",
+      "error": null,
+      "done": false
+    }
+  }
+]

@@ -17,6 +17,7 @@ import (
 	"github.com/licorxj/localrouter/internal/crypto"
 	"github.com/licorxj/localrouter/internal/keyhealth"
 	"github.com/licorxj/localrouter/internal/models"
+	"github.com/licorxj/localrouter/internal/providers/opencode"
 	"github.com/licorxj/localrouter/internal/providers/qoder"
 	"github.com/licorxj/localrouter/internal/providers/zcode"
 	"github.com/licorxj/localrouter/internal/types"
@@ -415,10 +416,20 @@ func probeKey(db *gorm.DB, provider *models.Provider, key *models.ApiKey) gin.H 
 		return res(true, "Key is valid（2 个静态模型）", "", 0)
 	}
 
-	// ---- OpenCode 本地服务 ----
-	// TODO(阶段3): 接入 opencode.health
-	if provider.AuthType == "opencode" || key.OAuthProfile == "opencode" {
-		return res(false, "OpenCode 探测待移植（阶段 3）", keyhealth.KindOther, 0)
+	// ---- OpenCode CLI 账号（opencode serve，Basic + health）----
+	if key.OAuthProfile == "opencode" || provider.AuthType == "opencode" {
+		client := opencode.NewClient(provider.BaseURL, realKey, 15*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		healthy, err := client.Health(ctx)
+		if err != nil || !healthy {
+			msg := "OpenCode health 检查失败"
+			if err != nil {
+				msg = err.Error()
+			}
+			return res(false, truncateStr(msg, 200), keyhealth.KindNetwork, 0)
+		}
+		return res(true, "Key is valid（OpenCode serve 健康）", "", 0)
 	}
 
 	// ---- Cline ----

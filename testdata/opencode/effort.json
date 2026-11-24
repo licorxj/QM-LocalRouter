@@ -1,0 +1,44 @@
+[
+  {
+    "name": "none",
+    "args": [
+      "none"
+    ],
+    "expected": "none"
+  },
+  {
+    "name": "minimal",
+    "args": [
+      "minimal"
+    ],
+    "expected": "none"
+  },
+  {
+    "name": "low",
+    "args": [
+      "LOW"
+    ],
+    "expected": "low"
+  },
+  {
+    "name": "high",
+    "args": [
+      "xhigh"
+    ],
+    "expected": "high"
+  },
+  {
+    "name": "unknown",
+    "args": [
+      "ultra"
+    ],
+    "expected": null
+  },
+  {
+    "name": "empty",
+    "args": [
+      ""
+    ],
+    "expected": null
+  }
+]

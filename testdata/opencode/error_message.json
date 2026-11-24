@@ -1,0 +1,37 @@
+[
+  {
+    "name": "str",
+    "args": [
+      "boom"
+    ],
+    "expected": "boom"
+  },
+  {
+    "name": "nested",
+    "args": [
+      {
+        "name": "E",
+        "data": {
+          "message": "inner"
+        }
+      }
+    ],
+    "expected": "inner"
+  },
+  {
+    "name": "flat",
+    "args": [
+      {
+        "message": "flat"
+      }
+    ],
+    "expected": "flat"
+  },
+  {
+    "name": "none",
+    "args": [
+      null
+    ],
+    "expected": "None"
+  }
+]

@@ -1,0 +1,27 @@
+[
+  {
+    "name": "empty",
+    "args": [
+      ""
+    ],
+    "expected": {}
+  },
+  {
+    "name": "password",
+    "args": [
+      "secret"
+    ],
+    "expected": {
+      "Authorization": "Basic b3BlbmNvZGU6c2VjcmV0"
+    }
+  },
+  {
+    "name": "special",
+    "args": [
+      "p@ss:word"
+    ],
+    "expected": {
+      "Authorization": "Basic b3BlbmNvZGU6cEBzczp3b3Jk"
+    }
+  }
+]
