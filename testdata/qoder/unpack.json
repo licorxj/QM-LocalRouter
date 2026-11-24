@@ -1,0 +1,132 @@
+[
+  {
+    "name": "plain_json",
+    "args": [
+      200,
+      "{\"choices\":[]}",
+      "application/json"
+    ],
+    "expected": {
+      "ok": [
+        200,
+        "application/json",
+        {
+          "bytes_base64": "eyJjaG9pY2VzIjpbXX0="
+        }
+      ]
+    }
+  },
+  {
+    "name": "non200",
+    "args": [
+      500,
+      "{\"message\":\"boom\"}",
+      "application/json"
+    ],
+    "expected": {
+      "ok": [
+        500,
+        "application/json",
+        {
+          "bytes_base64": "eyJtZXNzYWdlIjoiYm9vbSJ9"
+        }
+      ]
+    }
+  },
+  {
+    "name": "envelope_ok",
+    "args": [
+      200,
+      "data: {\"statusCodeValue\":200,\"body\":{\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hi\"}}]}}\n\n",
+      "application/json"
+    ],
+    "expected": {
+      "ok": [
+        200,
+        "application/json",
+        {
+          "bytes_base64": "eyJjaG9pY2VzIjogW3siaW5kZXgiOiAwLCAiZGVsdGEiOiB7ImNvbnRlbnQiOiAiaGkifX1dfQ=="
+        }
+      ]
+    }
+  },
+  {
+    "name": "envelope_multi",
+    "args": [
+      200,
+      "data: {\"statusCodeValue\":200,\"body\":{\"choices\":[]}}\ndata: {\"statusCodeValue\":200,\"body\":{\"choices\":[]}}\ndata: [DONE]\n",
+      "application/json"
+    ],
+    "expected": {
+      "ok": [
+        200,
+        "application/json",
+        {
+          "bytes_base64": "eyJjaG9pY2VzIjogW119CnsiY2hvaWNlcyI6IFtdfQpkYXRhOiBbRE9ORV0="
+        }
+      ]
+    }
+  },
+  {
+    "name": "envelope_error_403",
+    "args": [
+      200,
+      "data: {\"statusCodeValue\":403,\"body\":{\"code\":\"112\",\"message\":\"quota gone\"}}\n",
+      "application/json"
+    ],
+    "expected": {
+      "error": {
+        "status": 403,
+        "message": "该账号额度已用尽（quota gone）",
+        "login_required": false
+      }
+    }
+  },
+  {
+    "name": "envelope_error_401",
+    "args": [
+      200,
+      "data: {\"statusCodeValue\":401,\"body\":{\"message\":\"login expired\"}}\n",
+      "application/json"
+    ],
+    "expected": {
+      "error": {
+        "status": 401,
+        "message": "login expired",
+        "login_required": true
+      }
+    }
+  },
+  {
+    "name": "envelope_queue",
+    "args": [
+      200,
+      "data: {\"statusCodeValue\":429,\"body\":{\"message\":\"isQueued retryAfterSeconds:30\"}}\n",
+      "application/json"
+    ],
+    "expected": {
+      "error": {
+        "status": 429,
+        "message": "上游排队中，请稍后重试（isQueued retryAfterSeconds:30）",
+        "login_required": false
+      }
+    }
+  },
+  {
+    "name": "envelope_body_string",
+    "args": [
+      200,
+      "data: {\"statusCodeValue\":200,\"body\":\"{\\\"choices\\\":[]}\"}\n",
+      "application/json"
+    ],
+    "expected": {
+      "ok": [
+        200,
+        "application/json",
+        {
+          "bytes_base64": "eyJjaG9pY2VzIjpbXX0="
+        }
+      ]
+    }
+  }
+]

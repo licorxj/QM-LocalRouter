@@ -1,0 +1,44 @@
+[
+  {
+    "name": "len12",
+    "args": [
+      "abcdefghijkl"
+    ],
+    "expected": "ijklefghabcd"
+  },
+  {
+    "name": "len8",
+    "args": [
+      "abcdefgh"
+    ],
+    "expected": "ghcdefab"
+  },
+  {
+    "name": "len4",
+    "args": [
+      "abcd"
+    ],
+    "expected": "dbca"
+  },
+  {
+    "name": "len1",
+    "args": [
+      "a"
+    ],
+    "expected": "a"
+  },
+  {
+    "name": "len0",
+    "args": [
+      ""
+    ],
+    "expected": ""
+  },
+  {
+    "name": "len7",
+    "args": [
+      "abcdefg"
+    ],
+    "expected": "fgcdeab"
+  }
+]

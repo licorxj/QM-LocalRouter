@@ -2,6 +2,7 @@
 package routers
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -16,6 +17,7 @@ import (
 	"github.com/licorxj/localrouter/internal/crypto"
 	"github.com/licorxj/localrouter/internal/keyhealth"
 	"github.com/licorxj/localrouter/internal/models"
+	"github.com/licorxj/localrouter/internal/providers/qoder"
 	"github.com/licorxj/localrouter/internal/types"
 )
 
@@ -326,6 +328,24 @@ func testAllKeys(c *gin.Context, db *gorm.DB) {
 	})
 }
 
+// probeQoderCreds 从加密 oauth_refresh（EchoBird Credentials）构造 Qoder 探测凭据。
+func probeQoderCreds(key *models.ApiKey, plainKey string) map[string]any {
+	cred := map[string]any{}
+	if key.OAuthRefresh != "" {
+		if blob, err := crypto.DecryptValue(key.OAuthRefresh); err == nil {
+			var obj map[string]any
+			if json.Unmarshal([]byte(blob), &obj) == nil {
+				cred = obj
+			}
+		}
+	}
+	if plainKey != "" {
+		cred["device_token"] = plainKey
+		cred["access_token"] = plainKey
+	}
+	return cred
+}
+
 // probeKey 对应 _probe_single_key：纯 HTTP 探测（可并发），不写库。
 // 返回 key_id/alias/success/message/latency_ms/kind/status_code。
 // TODO(阶段3): qoder/opencode/cline 分支接入对应 provider 客户端。
@@ -351,10 +371,34 @@ func probeKey(db *gorm.DB, provider *models.Provider, key *models.ApiKey) gin.H 
 	}
 
 	// ---- Qoder / QoderCN（EchoBird 原生账号，COSY 签名鉴权）----
-	// TODO(阶段3): 接入 qoder_proxy.list_models
 	if key.OAuthProfile == "qoder" || key.OAuthProfile == "qodercn" ||
-		provider.AuthType == "qoder-g" || provider.AuthType == "qodercn-g" {
-		return res(false, "Qoder 账号探测待移植（阶段 3）", keyhealth.KindOther, 0)
+		provider.AuthType == "qoder-g" || provider.AuthType == "qodercn-g" ||
+		strings.HasPrefix(strings.ToLower(key.OAuthProfile), "qoder") {
+		creds := probeQoderCreds(key, realKey)
+		platform := strings.ToLower(strings.TrimSpace(key.OAuthProfile))
+		if platform != "qoder" && platform != "qodercn" {
+			platform = "qodercn"
+			low := strings.ToLower(provider.AuthType + " " + provider.Name)
+			if !strings.Contains(low, "cn") {
+				platform = "qoder"
+			}
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		models, err := qoder.ListModels(ctx, creds, platform)
+		if err != nil {
+			qe, ok := err.(*qoder.QoderError)
+			kind := keyhealth.ClassifyError(err)
+			status := 0
+			if ok {
+				status = qe.Status
+				if qe.LoginRequired {
+					kind = keyhealth.KindAuth
+				}
+			}
+			return res(false, truncateStr(err.Error(), 200), kind, status)
+		}
+		return res(true, fmt.Sprintf("Key is valid（%d 个模型）", len(models)), "", 0)
 	}
 
 	// ---- OpenCode 本地服务 ----

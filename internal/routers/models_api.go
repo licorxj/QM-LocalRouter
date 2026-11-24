@@ -4,6 +4,7 @@ package routers
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -18,6 +19,7 @@ import (
 	"github.com/licorxj/localrouter/internal/crypto"
 	"github.com/licorxj/localrouter/internal/knownmodels"
 	"github.com/licorxj/localrouter/internal/models"
+	"github.com/licorxj/localrouter/internal/providers/qoder"
 )
 
 const modelTestConcurrency = 5
@@ -52,6 +54,16 @@ func containsStr(list []string, v string) bool {
 // fetchCatalog 拉取上游模型目录（openai/custom + gemini），对齐 Python fetch_models/sync_models
 // 的主分支。WorkBuddy/OpenCode/Cline/ZCode 专用目录属于阶段 3，暂返回空。
 func fetchCatalog(provider *models.Provider, key *models.ApiKey) ([]map[string]any, error) {
+	// Qoder / QoderCN 原生账号：从 oauth_refresh 取 EchoBird 凭据，走专用目录。
+	authType := strings.ToLower(provider.AuthType)
+	profile := ""
+	if key != nil {
+		profile = strings.ToLower(key.OAuthProfile)
+	}
+	if strings.HasPrefix(authType, "qoder") || strings.HasPrefix(profile, "qoder") {
+		return fetchQoderCatalog(provider, key)
+	}
+
 	client := &http.Client{Timeout: 15 * time.Second}
 	switch provider.Protocol {
 	case "openai", "custom":
@@ -134,6 +146,60 @@ func fetchCatalog(provider *models.Provider, key *models.ApiKey) ([]map[string]a
 		return out, nil
 	}
 	return nil, fmt.Errorf("unsupported protocol %q", provider.Protocol)
+}
+
+// fetchQoderCatalog 拉取 Qoder / QoderCN 原生账号模型目录。
+func fetchQoderCatalog(provider *models.Provider, key *models.ApiKey) ([]map[string]any, error) {
+	if key == nil {
+		return nil, fmt.Errorf("No active API key for this provider")
+	}
+	plain, err := crypto.DecryptValue(key.KeyValue)
+	if err != nil {
+		return nil, err
+	}
+	creds := map[string]any{}
+	if key.OAuthRefresh != "" {
+		if blob, e := crypto.DecryptValue(key.OAuthRefresh); e == nil {
+			var obj map[string]any
+			if json.Unmarshal([]byte(blob), &obj) == nil {
+				creds = obj
+			}
+		}
+	}
+	if plain != "" {
+		creds["device_token"] = plain
+		creds["access_token"] = plain
+	}
+	platform := strings.ToLower(strings.TrimSpace(key.OAuthProfile))
+	if platform != "qoder" && platform != "qodercn" {
+		platform = "qodercn"
+		low := strings.ToLower(provider.AuthType + " " + provider.Name)
+		if !strings.Contains(low, "cn") {
+			platform = "qoder"
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	rows, err := qoder.ListModels(ctx, creds, platform)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]map[string]any, 0, len(rows))
+	for _, row := range rows {
+		mid := ""
+		if v, ok := row["key"].(string); ok {
+			mid = v
+		}
+		if mid == "" {
+			continue
+		}
+		item := gin.H{"model_id": mid}
+		for k, v := range knownFields(mid, row) {
+			item[k] = v
+		}
+		out = append(out, map[string]any(item))
+	}
+	return out, nil
 }
 
 // knownFields 应用已知模型库元数据 + 类型推断（返回可直接展开进 gin.H 的键值）。

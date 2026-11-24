@@ -1,0 +1,43 @@
+[
+  {
+    "name": "none",
+    "args": [
+      "ok"
+    ],
+    "expected": null
+  },
+  {
+    "name": "code",
+    "args": [
+      "error 10605 happens"
+    ],
+    "expected": {
+      "retry_after": 30
+    }
+  },
+  {
+    "name": "queued",
+    "args": [
+      "{\"queued\":true}"
+    ],
+    "expected": {
+      "retry_after": 30
+    }
+  },
+  {
+    "name": "retry",
+    "args": [
+      "isQueued retryAfterSeconds:42"
+    ],
+    "expected": {
+      "retry_after": 42
+    }
+  },
+  {
+    "name": "retry_caps",
+    "args": [
+      "retry after 9999"
+    ],
+    "expected": null
+  }
+]

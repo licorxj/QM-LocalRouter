@@ -1,0 +1,458 @@
+[
+  {
+    "name": "minimal",
+    "args": [
+      {
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ]
+      },
+      {
+        "key": "qoder-model-x",
+        "is_reasoning": true,
+        "default_context_window": 128000,
+        "context_config": {
+          "default": {
+            "is_default": true,
+            "token_count": 64000
+          }
+        }
+      }
+    ],
+    "expected": {
+      "parameters": {
+        "enable_thinking": true,
+        "max_tokens": 32000,
+        "context_length": 64000
+      },
+      "business": {
+        "product": "app",
+        "version": "1.1.75",
+        "type": "agent",
+        "id": "00000000000000000000000000000001",
+        "name": "LocalRouter session",
+        "begin_at": 1700000000000,
+        "stage": "start"
+      },
+      "agent_id": "agent_common",
+      "task_id": "common",
+      "session_type": "app",
+      "model_config": {
+        "key": "qoder-model-x",
+        "is_reasoning": true,
+        "default_context_window": 128000,
+        "context_config": {
+          "default": {
+            "is_default": true,
+            "token_count": 64000
+          }
+        }
+      },
+      "system": [
+        {
+          "type": "text",
+          "text": "You are a Qoder agent. Use the instructions below and the tools available to you to assist the user."
+        }
+      ],
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are a Qoder agent. Use the instructions below and the tools available to you to assist the user."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "hi"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "system_and_assistant",
+    "args": [
+      {
+        "messages": [
+          {
+            "role": "system",
+            "content": "be concise"
+          },
+          {
+            "role": "user",
+            "content": "hello"
+          },
+          {
+            "role": "assistant",
+            "content": "hi there"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          }
+        ]
+      },
+      {
+        "key": "qoder-model-x",
+        "is_reasoning": true,
+        "default_context_window": 128000,
+        "context_config": {
+          "default": {
+            "is_default": true,
+            "token_count": 64000
+          }
+        }
+      }
+    ],
+    "expected": {
+      "parameters": {
+        "enable_thinking": true,
+        "max_tokens": 32000,
+        "context_length": 64000
+      },
+      "business": {
+        "product": "app",
+        "version": "1.1.75",
+        "type": "agent",
+        "id": "00000000000000000000000000000001",
+        "name": "LocalRouter session",
+        "begin_at": 1700000000000,
+        "stage": "start"
+      },
+      "agent_id": "agent_common",
+      "task_id": "common",
+      "session_type": "app",
+      "model_config": {
+        "key": "qoder-model-x",
+        "is_reasoning": true,
+        "default_context_window": 128000,
+        "context_config": {
+          "default": {
+            "is_default": true,
+            "token_count": 64000
+          }
+        }
+      },
+      "system": [
+        {
+          "type": "text",
+          "text": "You are a Qoder agent. Use the instructions below and the tools available to you to assist the user.\n\nbe concise"
+        }
+      ],
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are a Qoder agent. Use the instructions below and the tools available to you to assist the user.\n\nbe concise"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "hello"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "hi there"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "again"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "tools",
+    "args": [
+      {
+        "messages": [
+          {
+            "role": "user",
+            "content": "weather?"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather"
+            }
+          }
+        ],
+        "tool_choice": "auto",
+        "max_tokens": 1024
+      },
+      {
+        "key": "qoder-model-x",
+        "is_reasoning": true,
+        "default_context_window": 128000,
+        "context_config": {
+          "default": {
+            "is_default": true,
+            "token_count": 64000
+          }
+        }
+      }
+    ],
+    "expected": {
+      "parameters": {
+        "enable_thinking": true,
+        "max_tokens": 1024,
+        "context_length": 64000
+      },
+      "business": {
+        "product": "app",
+        "version": "1.1.75",
+        "type": "agent",
+        "id": "00000000000000000000000000000001",
+        "name": "LocalRouter session",
+        "begin_at": 1700000000000,
+        "stage": "start"
+      },
+      "agent_id": "agent_common",
+      "task_id": "common",
+      "session_type": "app",
+      "model_config": {
+        "key": "qoder-model-x",
+        "is_reasoning": true,
+        "default_context_window": 128000,
+        "context_config": {
+          "default": {
+            "is_default": true,
+            "token_count": 64000
+          }
+        }
+      },
+      "system": [
+        {
+          "type": "text",
+          "text": "You are a Qoder agent. Use the instructions below and the tools available to you to assist the user."
+        }
+      ],
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are a Qoder agent. Use the instructions below and the tools available to you to assist the user."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "weather?"
+            }
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_weather"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "no_tools_when_none",
+    "args": [
+      {
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "f"
+            }
+          }
+        ],
+        "tool_choice": "none"
+      },
+      {
+        "key": "m2",
+        "is_reasoning": false
+      }
+    ],
+    "expected": {
+      "parameters": {
+        "enable_thinking": false,
+        "max_tokens": 32000
+      },
+      "business": {
+        "product": "app",
+        "version": "1.1.75",
+        "type": "agent",
+        "id": "00000000000000000000000000000001",
+        "name": "LocalRouter session",
+        "begin_at": 1700000000000,
+        "stage": "start"
+      },
+      "agent_id": "agent_common",
+      "task_id": "common",
+      "session_type": "app",
+      "model_config": {
+        "key": "m2",
+        "is_reasoning": false
+      },
+      "system": [
+        {
+          "type": "text",
+          "text": "You are a Qoder agent. Use the instructions below and the tools available to you to assist the user."
+        }
+      ],
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are a Qoder agent. Use the instructions below and the tools available to you to assist the user."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "content_blocks",
+    "args": [
+      {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "part1"
+              },
+              {
+                "type": "text",
+                "text": "part2"
+              }
+            ]
+          }
+        ],
+        "max_completion_tokens": 512
+      },
+      {
+        "key": "qoder-model-x",
+        "is_reasoning": true,
+        "default_context_window": 128000,
+        "context_config": {
+          "default": {
+            "is_default": true,
+            "token_count": 64000
+          }
+        }
+      }
+    ],
+    "expected": {
+      "parameters": {
+        "enable_thinking": true,
+        "max_tokens": 512,
+        "context_length": 64000
+      },
+      "business": {
+        "product": "app",
+        "version": "1.1.75",
+        "type": "agent",
+        "id": "00000000000000000000000000000001",
+        "name": "LocalRouter session",
+        "begin_at": 1700000000000,
+        "stage": "start"
+      },
+      "agent_id": "agent_common",
+      "task_id": "common",
+      "session_type": "app",
+      "model_config": {
+        "key": "qoder-model-x",
+        "is_reasoning": true,
+        "default_context_window": 128000,
+        "context_config": {
+          "default": {
+            "is_default": true,
+            "token_count": 64000
+          }
+        }
+      },
+      "system": [
+        {
+          "type": "text",
+          "text": "You are a Qoder agent. Use the instructions below and the tools available to you to assist the user."
+        }
+      ],
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are a Qoder agent. Use the instructions below and the tools available to you to assist the user."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "part1"
+            },
+            {
+              "type": "text",
+              "text": "part2"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

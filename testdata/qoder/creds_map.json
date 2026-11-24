@@ -1,0 +1,38 @@
+[
+  {
+    "name": "device_token",
+    "args": [
+      {
+        "user_id": "u1",
+        "device_token": "dt",
+        "machine_id": "m1",
+        "name": "n",
+        "email": "e"
+      }
+    ],
+    "expected": {
+      "userId": "u1",
+      "accessToken": "dt",
+      "machineId": "m1",
+      "name": "n",
+      "email": "e"
+    }
+  },
+  {
+    "name": "access_token",
+    "args": [
+      {
+        "user_id": "u2",
+        "access_token": "at",
+        "machine_id": "m2"
+      }
+    ],
+    "expected": {
+      "userId": "u2",
+      "accessToken": "at",
+      "machineId": "m2",
+      "name": "",
+      "email": ""
+    }
+  }
+]

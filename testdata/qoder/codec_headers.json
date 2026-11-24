@@ -1,0 +1,150 @@
+[
+  {
+    "name": "models",
+    "args": [
+      {
+        "userId": "u-1234567890",
+        "accessToken": "device-token-abcdef",
+        "machineId": "machine-001",
+        "name": "Tester",
+        "email": "tester@example.com"
+      },
+      "/algo/api/v2/model/list?Encode=1",
+      "",
+      "1.1.75",
+      ""
+    ],
+    "expected": {
+      "accept": "application/json",
+      "accept-encoding": "identity",
+      "content-type": "application/json",
+      "authorization": "Bearer COSY.eyJ2ZXJzaW9uIjoidjEiLCJyZXF1ZXN0SWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMiIsImluZm8iOiI0clZxZFBiWHgyd0d0MHhJalI3a1B0c1dvRDNOeDE3Q1RmQkZ3ejJycENNQVpkcDlxNE1Yc2w2V0JLc1NsNkNtczZ6TDFpS0N6My9QQURlYjgzQysvdTVWaDFtM2U4OUE4VXhMVk11ZTNtVnFNTXN5WkZiWUdjMzB4alg5eG9QSUlMY0llVzlWeUxrZlVzTDcxSjdSeEZpS2ExMHdYYnYyRmNqMUhUWHR4TlU9IiwiY29zeVZlcnNpb24iOiIxLjEuNzUiLCJpZGVWZXJzaW9uIjoiIn0=.c2ba2143234933a91bdae12482236b66",
+      "cosy-business-product": "app",
+      "cosy-business-type": "agent",
+      "cosy-clientip": "machine-001",
+      "cosy-clienttype": "10",
+      "cosy-data-policy": "disagree",
+      "cosy-date": "1700000000",
+      "cosy-key": "maMOMvWkrdt/V73766FfqobvASvrp0rdMLIWEFTsgj8PEMRPL219CDGmZByuIh8FFxujXOczBRh5rKkjewmOohfXwVTzmccCzpDS2AOUtqPr9AXTPGWb2wkIdHxaCIGtnXYgBVKK+0NIhen0/yFtF/w4GVKWVuvbElXOUO8i6fU=",
+      "cosy-machineid": "machine-001",
+      "cosy-machinetoken": "machine-001",
+      "cosy-machinetype": "5",
+      "cosy-machineos": "x64_win32",
+      "cosy-scene": "app",
+      "cosy-user": "u-1234567890",
+      "cosy-version": "1.1.75",
+      "login-version": "v2"
+    }
+  },
+  {
+    "name": "chat",
+    "args": [
+      {
+        "userId": "u-1234567890",
+        "accessToken": "device-token-abcdef",
+        "machineId": "machine-001",
+        "name": "Tester",
+        "email": "tester@example.com"
+      },
+      "/algo/api/v2/service/pro/sse/agent_chat_generation?FetchKeys=llm_model_result&AgentId=agent_common&Encode=1",
+      "ENCODEDBODY1234",
+      "1.1.75",
+      ""
+    ],
+    "expected": {
+      "accept": "application/json",
+      "accept-encoding": "identity",
+      "content-type": "application/json",
+      "authorization": "Bearer COSY.eyJ2ZXJzaW9uIjoidjEiLCJyZXF1ZXN0SWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMiIsImluZm8iOiI0clZxZFBiWHgyd0d0MHhJalI3a1B0c1dvRDNOeDE3Q1RmQkZ3ejJycENNQVpkcDlxNE1Yc2w2V0JLc1NsNkNtczZ6TDFpS0N6My9QQURlYjgzQysvdTVWaDFtM2U4OUE4VXhMVk11ZTNtVnFNTXN5WkZiWUdjMzB4alg5eG9QSUlMY0llVzlWeUxrZlVzTDcxSjdSeEZpS2ExMHdYYnYyRmNqMUhUWHR4TlU9IiwiY29zeVZlcnNpb24iOiIxLjEuNzUiLCJpZGVWZXJzaW9uIjoiIn0=.c87bb78bd7ac11841926a629024653c4",
+      "cosy-business-product": "app",
+      "cosy-business-type": "agent",
+      "cosy-clientip": "machine-001",
+      "cosy-clienttype": "10",
+      "cosy-data-policy": "disagree",
+      "cosy-date": "1700000000",
+      "cosy-key": "eyIEJciwwmzPQsu0PCl+HAep1z7u57fswQuvp0SseWGHA7wdreRyr3wvdk8JsCUVTZIg+cFKW1a1UFyQQ7BcTTFqPsNvOwvzAXYq6AFzXgveN3oKFoBQVZP7Jw9V+DyicAvIw37vJh/U96SU6/Qcqz3+aSWQXR9ZITgXI7EV8SE=",
+      "cosy-machineid": "machine-001",
+      "cosy-machinetoken": "machine-001",
+      "cosy-machinetype": "5",
+      "cosy-machineos": "x64_win32",
+      "cosy-scene": "app",
+      "cosy-user": "u-1234567890",
+      "cosy-version": "1.1.75",
+      "login-version": "v2"
+    }
+  },
+  {
+    "name": "chat_ide",
+    "args": [
+      {
+        "userId": "u-1234567890",
+        "accessToken": "device-token-abcdef",
+        "machineId": "machine-001",
+        "name": "Tester",
+        "email": "tester@example.com"
+      },
+      "/algo/api/v2/service/pro/sse/agent_chat_generation?FetchKeys=llm_model_result&AgentId=agent_common&Encode=1",
+      "wire$$payload",
+      "1.1.75",
+      "9.9.9"
+    ],
+    "expected": {
+      "accept": "application/json",
+      "accept-encoding": "identity",
+      "content-type": "application/json",
+      "authorization": "Bearer COSY.eyJ2ZXJzaW9uIjoidjEiLCJyZXF1ZXN0SWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMiIsImluZm8iOiI0clZxZFBiWHgyd0d0MHhJalI3a1B0c1dvRDNOeDE3Q1RmQkZ3ejJycENNQVpkcDlxNE1Yc2w2V0JLc1NsNkNtczZ6TDFpS0N6My9QQURlYjgzQysvdTVWaDFtM2U4OUE4VXhMVk11ZTNtVnFNTXN5WkZiWUdjMzB4alg5eG9QSUlMY0llVzlWeUxrZlVzTDcxSjdSeEZpS2ExMHdYYnYyRmNqMUhUWHR4TlU9IiwiY29zeVZlcnNpb24iOiIxLjEuNzUiLCJpZGVWZXJzaW9uIjoiOS45LjkifQ==.e90c248143c7742c85e6d91ee3e84095",
+      "cosy-business-product": "app",
+      "cosy-business-type": "agent",
+      "cosy-clientip": "machine-001",
+      "cosy-clienttype": "10",
+      "cosy-data-policy": "disagree",
+      "cosy-date": "1700000000",
+      "cosy-key": "C2b7yHdlmavXC8cLyPRJ/5rU7iFCOAQT5FsFtc5zlyNxgE0K7kNGPq4Zm8ZO8UwGQRR9Tqxd2QEqBDksfwlHwTirWOOjNqowke4Pi/rb3DvNUIn8wXuS3oHzJsZFQy+wq0svlteuqaZkQjYUNFQWfLNlmgz5N3HeBlrsZ6kn8KU=",
+      "cosy-machineid": "machine-001",
+      "cosy-machinetoken": "machine-001",
+      "cosy-machinetype": "5",
+      "cosy-machineos": "x64_win32",
+      "cosy-scene": "app",
+      "cosy-user": "u-1234567890",
+      "cosy-version": "1.1.75",
+      "login-version": "v2"
+    }
+  },
+  {
+    "name": "no_algo",
+    "args": [
+      {
+        "userId": "u-1234567890",
+        "accessToken": "device-token-abcdef",
+        "machineId": "machine-001",
+        "name": "Tester",
+        "email": "tester@example.com"
+      },
+      "/api/v2/other?x=1",
+      "body",
+      "1.1.75",
+      ""
+    ],
+    "expected": {
+      "accept": "application/json",
+      "accept-encoding": "identity",
+      "content-type": "application/json",
+      "authorization": "Bearer COSY.eyJ2ZXJzaW9uIjoidjEiLCJyZXF1ZXN0SWQiOiIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMiIsImluZm8iOiI0clZxZFBiWHgyd0d0MHhJalI3a1B0c1dvRDNOeDE3Q1RmQkZ3ejJycENNQVpkcDlxNE1Yc2w2V0JLc1NsNkNtczZ6TDFpS0N6My9QQURlYjgzQysvdTVWaDFtM2U4OUE4VXhMVk11ZTNtVnFNTXN5WkZiWUdjMzB4alg5eG9QSUlMY0llVzlWeUxrZlVzTDcxSjdSeEZpS2ExMHdYYnYyRmNqMUhUWHR4TlU9IiwiY29zeVZlcnNpb24iOiIxLjEuNzUiLCJpZGVWZXJzaW9uIjoiIn0=.a57d97f839a38fbc56c2043cf7eeba43",
+      "cosy-business-product": "app",
+      "cosy-business-type": "agent",
+      "cosy-clientip": "machine-001",
+      "cosy-clienttype": "10",
+      "cosy-data-policy": "disagree",
+      "cosy-date": "1700000000",
+      "cosy-key": "C8I1NA1scjHWKGREMIGq/FBDuN+LVkqSxYaYvFPN9tL+vGIYwdL+fAvtURM2P3lRNMapZOT0IGSnhKezlPcH4FQKHqCosEzzux2q4N/E4LbTUZteSSw7xMLonf6hj33JJIf5ahPKvGyrzmIcKbYmqk012ubdPqEFYIZuLJzpq0Y=",
+      "cosy-machineid": "machine-001",
+      "cosy-machinetoken": "machine-001",
+      "cosy-machinetype": "5",
+      "cosy-machineos": "x64_win32",
+      "cosy-scene": "app",
+      "cosy-user": "u-1234567890",
+      "cosy-version": "1.1.75",
+      "login-version": "v2"
+    }
+  }
+]

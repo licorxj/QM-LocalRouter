@@ -29,6 +29,7 @@ import (
 	"github.com/licorxj/localrouter/internal/keyhealth"
 	"github.com/licorxj/localrouter/internal/models"
 	"github.com/licorxj/localrouter/internal/settings"
+	"github.com/licorxj/localrouter/internal/providers/qoder"
 	"github.com/licorxj/localrouter/internal/providers/workbuddy"
 )
 
@@ -135,6 +136,19 @@ func ForwardOnce(ctx context.Context, db *gorm.DB, provider *models.Provider, mo
 		b, _ := json.Marshal(result)
 		return &UpstreamResult{StatusCode: 200, Body: b, Completion: result}, nil
 	}
+	if isQoder(provider, key) {
+		cred := qoderCredential(key, plainKey)
+		platform := qoderPlatform(provider, key)
+		status, ctype, content, err := qoder.CallModel(ctx, cred, platform, model.ModelID, body, time.Duration(strategyTimeout)*time.Second)
+		if err != nil { return nil, err }
+		// Qoder 非流式返回 OpenAI JSON（信封已解包）。
+		_ = ctype
+		var completion adapter.M
+		if json.Unmarshal(content, &completion) == nil {
+			completion["model"] = model.ModelID
+		}
+		return &UpstreamResult{StatusCode: status, Body: content, Completion: completion}, nil
+	}
 	req, err := buildRequest(ctx, provider, model, plainKey, body, false, strategyTimeout)
 	if err != nil {
 		return nil, err
@@ -186,6 +200,36 @@ func ForwardStream(ctx context.Context, dst io.Writer, provider *models.Provider
 		if err == nil { writeSSE(dst, nil, "[DONE]") }
 		_ = completionID
 		return prompt, completion, err
+	}
+	if isQoder(provider, key) {
+		cred := qoderCredential(key, plainKey)
+		platform := qoderPlatform(provider, key)
+		_, _, content, err := qoder.CallModel(ctx, cred, platform, model.ModelID, body, time.Duration(strategyTimeout)*time.Second)
+		if err != nil { return 0, 0, err }
+		flusher, _ := dst.(http.Flusher)
+		prompt, completion := 0, 0
+		for _, line := range strings.Split(string(content), "\n") {
+			raw := strings.TrimSpace(line)
+			if raw == "" { continue }
+			payload := raw
+			if strings.HasPrefix(raw, "data:") {
+				payload = strings.TrimSpace(strings.TrimPrefix(raw, "data:"))
+			}
+			if payload == "[DONE]" {
+				writeSSE(dst, flusher, "[DONE]")
+				continue
+			}
+			var obj adapter.M
+			if json.Unmarshal([]byte(payload), &obj) != nil { continue }
+			if u := asM(obj["usage"]); u != nil {
+				if v := num(u["prompt_tokens"]); v > 0 { prompt = v }
+				if v := num(u["completion_tokens"]); v > 0 { completion = v }
+			}
+			b, _ := json.Marshal(obj)
+			writeSSE(dst, flusher, string(b))
+		}
+		writeSSE(dst, flusher, "[DONE]")
+		return prompt, completion, nil
 	}
 	req, err := buildRequest(ctx, provider, model, plainKey, body, true, strategyTimeout)
 	if err != nil {
@@ -487,5 +531,48 @@ func wbCredential(key *models.ApiKey, plainKey string) adapter.M {
 		}
 	}
 	cred["access_token"] = plainKey
+	return cred
+}
+
+// isQoder 判断 provider/key 是否为 Qoder / QoderCN 原生账号。
+func isQoder(provider *models.Provider, key *models.ApiKey) bool {
+	if key == nil { return false }
+	auth := strings.ToLower(provider.AuthType)
+	profile := strings.ToLower(key.OAuthProfile)
+	if strings.HasPrefix(auth, "qoder") {
+		return true
+	}
+	return profile == "qoder" || profile == "qodercn" ||
+		strings.HasPrefix(auth, "qoder-g") || strings.HasPrefix(auth, "qodercn-g") ||
+		strings.HasPrefix(profile, "qoder")
+}
+
+// qoderPlatform 返回网关 platform key（与 Python 一致：直接取 oauth_profile，
+// 真实数据为 "qoder" / "qodercn"）。无 profile 时按 auth_type 兜底。
+func qoderPlatform(provider *models.Provider, key *models.ApiKey) string {
+	profile := strings.ToLower(strings.TrimSpace(key.OAuthProfile))
+	if profile == "qoder" || profile == "qodercn" {
+		return profile
+	}
+	if strings.Contains(profile, "cn") || strings.Contains(strings.ToLower(provider.AuthType), "qodercn") {
+		return "qodercn"
+	}
+	return "qoder"
+}
+
+// qoderCredential 从加密的 oauth_refresh blob（EchoBird Credentials）构造凭据，
+// 并用解密后的 key_value 覆盖访问令牌（device_token/access_token）。
+func qoderCredential(key *models.ApiKey, plainKey string) adapter.M {
+	cred := adapter.M{}
+	if key.OAuthRefresh != "" {
+		if blob, err := crypto.DecryptValue(key.OAuthRefresh); err == nil {
+			var obj adapter.M
+			if json.Unmarshal([]byte(blob), &obj) == nil { cred = obj }
+		}
+	}
+	if plainKey != "" {
+		cred["device_token"] = plainKey
+		cred["access_token"] = plainKey
+	}
 	return cred
 }

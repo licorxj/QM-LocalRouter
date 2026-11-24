@@ -8,18 +8,23 @@
 
 ## P0 — 主流程可用性（最高优先级）
 
-### T-01　Qoder / QoderCN provider ⬜
+### T-01　Qoder / QoderCN provider ✅（代码完成，待真实账号端到端）
 
 - **影响**：用户平台"Qoder CN"（近 30 天 44 请求）
 - **源**：`Y:\ApiRouteManeger\backend\app\services\qoder_proxy.py`(589) + `qoder_quota.py`(302)
-- **目标**：`internal/providers/qoder/`
-- **要点**：
-  - 自定义 Base64 变体 + AES-128-CBC + RSA 封包，签名必须逐字节一致
-  - 凭据在 `api_key.oauth_refresh` 解密后的 JSON blob
-  - `call_model()` → `(status, content_type, content bytes)`；`list_models()`；`QoderError(login_required/status/message)`
-  - 流式返回裸 JSON 帧（非标准 SSE），需逐行补 `data: ` 前缀
-- **关联**：`internal/providers/qoder/` → forwarder 分派（仿 `isWorkBuddy`）+ `api_keys.go:354` 的 `probeKey` Qoder 桩
-- **验收**：真实账号跑通非流式+流式，与 Python 版比对
+- **目标**：`internal/providers/qoder/` ← **已实现**
+- **完成内容**：
+  - `codec.go`：自定义 Base64（64 字符表 + `$` 填充 + 三段交换）、PKCS7、AES-128-CBC（key 兼作 IV）、RSA-PKCS1v15、紧凑保序 JSON + Python 风格转义、md5 签名
+  - `protocol.go`：`QoderError`、凭据映射（EchoBird）、错误分类/排队识别、`PrepareRequest`、`UnpackEnvelope`（含 Python 风格带空格 JSON 重排）
+  - `client.go`：`ListModels`、`CallModel`（账号冷却、体积预检、会话亲和/主机切换、瞬时重试 418/5xx、排队有限等待重试）
+  - 黄金样本：`testdata/qoder/*.json` 共 51 例，录制脚本 `scripts/record_qoder_golden.py`；`golden_test.go` 全部通过
+  - 接入：`forwarder.go`（`isQoder`/`qoderPlatform`/`qoderCredential` + 非流式/流式两处分派）、`api_keys.go`（探测桩）、`models_api.go`（专用目录）
+- **关键事实**（已用真实 app.db 验证）：
+  - provider `auth_type=qodercn-g`、key `oauth_profile=qodercn`，`platform` 直接取 `oauth_profile`（与 Python `_forward_qoder_echo` 一致）
+  - `key_value` 解密后为空串；真实凭据全在 `oauth_refresh`（EchoBird JSON：edition/access_token/device_token/user_id/machine_id/name/email）
+  - 代码有 `plainKey != ""` 保护，空 key_value 不会覆盖 oauth_refresh 里的真实 token
+- **黄金样本对照策略**：RSA-PKCS1v15 与 md5 签名含随机因子，无法逐字节对照；测试改为验证静态字段逐字节一致 + authorization 的 payload 段（AES info）一致 + 签名用实际字段重算自洽
+- **剩余验收**：真实账号跑一次非流式 + 流式，与 Python 版比对（需用户提供可用账号）
 
 ### T-02　ZCode provider ⬜
 

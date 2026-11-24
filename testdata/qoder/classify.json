@@ -1,0 +1,89 @@
+[
+  {
+    "name": "version",
+    "args": [
+      430,
+      "too old",
+      "430"
+    ],
+    "expected": {
+      "status": 430,
+      "message": "客户端 / 网关版本过低，请升级后重试",
+      "login_required": false
+    }
+  },
+  {
+    "name": "quota_code",
+    "args": [
+      403,
+      "failed",
+      "112"
+    ],
+    "expected": {
+      "status": 403,
+      "message": "该账号额度已用尽（failed）",
+      "login_required": false
+    }
+  },
+  {
+    "name": "quota_text",
+    "args": [
+      403,
+      "额度已用尽",
+      ""
+    ],
+    "expected": {
+      "status": 403,
+      "message": "该账号额度已用尽（额度已用尽）",
+      "login_required": false
+    }
+  },
+  {
+    "name": "daily",
+    "args": [
+      403,
+      "daily limit reached",
+      "110"
+    ],
+    "expected": {
+      "status": 403,
+      "message": "该账号今日用量已达上限（daily limit reached）",
+      "login_required": false
+    }
+  },
+  {
+    "name": "safety",
+    "args": [
+      400,
+      "内容安全审核",
+      ""
+    ],
+    "expected": {
+      "status": 400,
+      "message": "内容安全审核未通过（内容安全审核）",
+      "login_required": false
+    }
+  },
+  {
+    "name": "queue",
+    "args": [
+      200,
+      "{\"isQueued\":true,\"retryAfterSeconds\":45}",
+      ""
+    ],
+    "expected": {
+      "status": 429,
+      "message": "上游排队中，请稍后重试（{\"isQueued\":true,\"retryAfterSeconds\":45}）",
+      "login_required": false
+    }
+  },
+  {
+    "name": "plain",
+    "args": [
+      500,
+      "server error",
+      ""
+    ],
+    "expected": null
+  }
+]

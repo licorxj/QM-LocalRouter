@@ -1,0 +1,65 @@
+[
+  {
+    "name": "ascii_short",
+    "args": [
+      "hi"
+    ],
+    "expected": "$HzP"
+  },
+  {
+    "name": "ascii_1",
+    "args": [
+      "a"
+    ],
+    "expected": "$p$#"
+  },
+  {
+    "name": "ascii_2",
+    "args": [
+      "ab"
+    ],
+    "expected": "$SB#"
+  },
+  {
+    "name": "ascii_3",
+    "args": [
+      "abc"
+    ],
+    "expected": "MSK#"
+  },
+  {
+    "name": "ascii_4",
+    "args": [
+      "abcd"
+    ],
+    "expected": "$$KMD_#S"
+  },
+  {
+    "name": "json",
+    "args": [
+      "{\"parameters\":{\"enable_thinking\":false}}"
+    ],
+    "expected": "LhDYByDOgrN(FWep$$)XBOFh#SKrDFWwPHLhP(mYKf#xKiuSFwDxK^BM"
+  },
+  {
+    "name": "unicode",
+    "args": [
+      "你好世界"
+    ],
+    "expected": "SQQSVPSWQG*QG(&Q"
+  },
+  {
+    "name": "mixed",
+    "args": [
+      "hello 世界 👋"
+    ],
+    "expected": "Bvoez#r$QG*SQQSVPHFruHq&"
+  },
+  {
+    "name": "long",
+    "args": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "expected": "ImZiImZiImZiImZiImZiImZiImZiImZiImZiImZiIm_$$ZiImZiImZiImZiImZiImZiImZiImZiImZiImZiImZiImZimZiImZiImZiImZiImZiImZiImZiImZiImZiImZiImZiIm"
+  }
+]

@@ -1,0 +1,57 @@
+[
+  {
+    "name": "empty",
+    "args": [
+      {
+        "bytes_base64": ""
+      }
+    ],
+    "expected": {
+      "bytes_base64": "EBAQEBAQEBAQEBAQEBAQEA=="
+    }
+  },
+  {
+    "name": "one",
+    "args": [
+      {
+        "bytes_base64": "YQ=="
+      }
+    ],
+    "expected": {
+      "bytes_base64": "YQ8PDw8PDw8PDw8PDw8PDw=="
+    }
+  },
+  {
+    "name": "15",
+    "args": [
+      {
+        "bytes_base64": "YWFhYWFhYWFhYWFhYWFh"
+      }
+    ],
+    "expected": {
+      "bytes_base64": "YWFhYWFhYWFhYWFhYWFhAQ=="
+    }
+  },
+  {
+    "name": "16",
+    "args": [
+      {
+        "bytes_base64": "YWFhYWFhYWFhYWFhYWFhYQ=="
+      }
+    ],
+    "expected": {
+      "bytes_base64": "YWFhYWFhYWFhYWFhYWFhYRAQEBAQEBAQEBAQEBAQEBA="
+    }
+  },
+  {
+    "name": "17",
+    "args": [
+      {
+        "bytes_base64": "YWFhYWFhYWFhYWFhYWFhYWE="
+      }
+    ],
+    "expected": {
+      "bytes_base64": "YWFhYWFhYWFhYWFhYWFhYWEPDw8PDw8PDw8PDw8PDw8="
+    }
+  }
+]
