@@ -69,7 +69,7 @@
 | key 健康度 | `internal/keyhealth` | 401/403 连续 3 次禁用、429 冷却、网络错误只记录 |
 | 模型能力推断 | `internal/knownmodels` | 88 条黄金样本对照全绿 |
 | cron 解析 | `internal/scheduler` | 8 条黄金样本对照全绿 |
-| **WorkBuddy provider** | `internal/providers/workbuddy`（481 行） | 完整移植并接入（用户主力账号，近 30 天 1000+ 请求） |
+| **WorkBuddy provider** | `internal/providers/workbuddy`（含 catalog.go） | 完整移植并接入；`/v3/config` 模型目录已补（cn/gl 前缀 + 可见模型过滤） |
 | **Qoder/QoderCN provider** | `internal/providers/qoder`（codec/protocol/client ~1000 行） | 编解码黄金样本 51 例全绿；真实数据字段已核对；forwarder/probe/catalog 三处已接入；待真实账号端到端 |
 | **ZCode provider** | `internal/providers/zcode`（identity/request/response/client + 7KB system） | 协议黄金样本 55 例全绿（含官方 system 逐字节）；真实数据字段已核对；三处接入完成；待真实 JWT 端到端 |
 | **OpenCode provider** | `internal/providers/opencode`（protocol/client） | 44 例黄金样本全绿；SSE 嵌套解包/sync 去重/工具感知/降级轮询；三处接入完成；待真实 opencode serve 端到端 |
@@ -258,10 +258,11 @@ Python 源文件：`script_plugin_manager.py`(547) + `script_plugin_context.py`(
 
 ### P2 — 打磨
 
-- 清理 `internal/balancer/balancer.go` 里两个旧 TODO（骨架版的 `PickKey`/`nextRotationIndex` 与 `full.go` 的完整实现并存，可考虑统一入口）
-- 完善 `docs/MAPPING.md`（部分状态已过时，以本文档为准）
-- Docker 构建文件未移植
-- `start.bat/sh`、`install.bat/sh` 等运维脚本未移植
+- ✅ balancer 已统一：`balancer.go` 仅包注释，`full.go` 为唯一实现（T-13）
+- ✅ `docs/MAPPING.md` 已按实际实现更新（T-17）
+- ✅ Docker 构建文件已移植：单二进制 + 内嵌前端，单端口 12002（T-18）
+- ✅ `start/stop/install.bat|sh` 已移植（T-18）
+- 真实账号端到端回归（T-19）待用户执行；自动化回归已全绿
 
 ---
 

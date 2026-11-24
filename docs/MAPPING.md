@@ -15,9 +15,9 @@
 | `utils/crypto.py` | `internal/crypto/fernet.go` | **互操作已实测**（interop_test.go） |
 | `version.py` | `internal/version/version.go` | git 元数据改为 ldflags 注入 |
 | `routers/settings.py`（存储层+端点） | `internal/settings/` + `internal/routers/settings_api.go` | |
-| `routers/providers.py`（CRUD 部分） | `internal/routers/providers.go` | `/supported`、`/hot-providers` 占位 |
-| `routers/proxy.py`（/v1/chat/completions, /v1/models） | `internal/routers/proxy.go` + `internal/forward/forwarder.go` | openai 直通 + SSE |
-| `balancer.py`（轮询部分） | `internal/balancer/balancer.go` | failover/限流阈值语义待对齐 |
+| `routers/providers.py`（CRUD 部分） | `internal/routers/providers.go` + `internal/peripherals/static.go` | ✅ `/supported`、`/supported/:id`、`/hot-providers` 内嵌模板 |
+| `routers/proxy.py`（/v1/chat/completions, /v1/models） | `internal/routers/proxy.go` + `internal/forward/forwarder.go` | ✅ openai 直通 + SSE；四客户端格式端点见下 |
+| `balancer.py`（轮询部分） | `internal/balancer/full.go` | 已统一：`rotationIndex.Next` 内存计数 + 5s 节流刷盘 |
 | `launcher.py` / `launcher_desktop.py` | 暂无 | 桌面壳阶段用 Wails 重做 |
 
 ## 阶段 1：管理面 CRUD（低风险，~4k 行）
@@ -36,42 +36,41 @@
 
 | Python | Go 目标 | 要点 |
 |---|---|---|
-| `utils/protocol_adapter.py`（2025 行） | `internal/adapter/` | openai↔claude↔gemini↔responses；流式 chunk 转换；tools/多模态。**先录黄金样本再动手** |
-| `routers/proxy.py` 其余端点 | `internal/routers/proxy.go` | messages/responses/v1beta/embeddings/images/audio/videos |
-| `services/stream_handler.py` | `internal/forward/sse.go` | |
-| `balancer.py` 完整语义 | `internal/balancer/` | failover 排序、RPM/count 阈值切换、401/403 计数、429 冷却复活 |
+| `utils/protocol_adapter.py`（2025 行） | `internal/adapter/` | ✅ openai↔claude↔gemini↔responses；流式 chunk 转换；tools/多模态（黄金样本） |
+| `routers/proxy.py` 其余端点 | `internal/routers/proxy.go` + `media.go` + `multi.go` | ✅ messages/responses/v1beta/embeddings/images/audio/videos/multi |
+| `services/stream_handler.py` | `internal/forward/sse.go` | ✅ 同格式直通 + 跨协议流式转换 |
+| `balancer.py` 完整语义 | `internal/balancer/full.go` | ✅ failover 排序、RPM/count 阈值切换、401/403 计数、429 冷却复活 |
 
 ## 阶段 3：provider 客户端（中高风险，~5.5k 行逆向知识）
 
 | Python | Go 目标 | 要点 |
 |---|---|---|
-| `services/zcode.py`（789） | `internal/providers/zcode/` | 客户端指纹头；AESGCM |
-| `services/qoder_proxy.py`（589） | `internal/providers/qoder/` | 自定义 Base64 + AES-128-CBC + RSA 封包（crypto 标准库可覆盖） |
-| `services/workbuddy.py`（651）/ `cline.py`（294）/ `opencode.py`（863） | `internal/providers/…` | 会话协议模拟 |
-| `services/native_accounts.py`（1213） | `internal/providers/echobird/` | AES-256-GCM 本地存储兼容 |
-| `services/local_cli.py`（919） | `internal/providers/localcli/` | 几十个平台凭据导入，逐平台移植 |
-| `services/account_quota.py`（938） | `internal/services/quota/` | 各平台额度探测 |
-| OAuth 流 | `internal/services/oauth/` | `oauth_providers.py` 数据驱动 + `data/oauth_profiles.json` 原样复用 |
+| `services/zcode.py`（789） | `internal/providers/zcode/` | ✅ 55 例黄金样本 + JWT 设备身份 + 指纹头 |
+| `services/qoder_proxy.py`（589） | `internal/providers/qoder/` | ✅ 51 例黄金样本 + 自定义 Base64/AES/RSA |
+| `services/workbuddy.py`（651）/ `cline.py`（294）/ `opencode.py`（863） | `internal/providers/{workbuddy,cline,opencode}/` | ✅ 四 provider 全部接入 forwarder/api_keys/models_api |
+| `services/native_accounts.py`（1213） | `internal/accounts/` + `internal/crypto/` | ⚠️ 账号卡片与 AES-GCM 解密已移植；echobird 原生 worker 执行链未移植 |
+| `services/local_cli.py`（919） | `internal/localcli/` + `routers/cli_import.go` | ✅ 10 平台 detect/import/refresh |
+| `services/account_quota.py`（938） | `internal/accounts/` | ⚠️ 平台目录与脱敏已移植；各平台额度抓取/签到未移植 |
+| OAuth 流 | `internal/oauth/` + `routers/oauth.go` | ✅ PKCE/device/loopback + oauth_profiles.json |
 
 ## 阶段 4：周边服务（~3k 行）
 
 | Python | Go 目标 | 要点 |
 |---|---|---|
-| `script_scheduler.py`（自写 cron） | `internal/scheduler/` | robfig/cron/v3（5 段格式）+ once/interval |
-| `apiserver_manager.py` | `internal/services/apiserver/` | 进程管理 + 端口释放（gopsutil 替代 psutil） |
-| `services/plugin_host.py` / `plugin_manager.py` | `internal/services/pluginhost/` | stdin/JSON 握手 + 本地 HTTP |
-| `routers/monitor.py`（SSE 推流） | `internal/routers/monitor.go` | |
-| `routers/app_update.py` / `cloud_meta.py` / `service.py` / `free_models.py` / `online_providers.py` / `accounts.py` / `cli_import.py` | 同名文件 | |
-| `services/autostart.py` | `internal/services/autostart/` | Windows 注册表（golang.org/x/sys/registry） |
+| `script_scheduler.py`（自写 cron） | `internal/scheduler/` + `internal/plugins/tasks.go` | ✅ 5 段 cron + once/interval + 20s ticker + 真执行 |
+| `apiserver_manager.py` | 无 | ❌ 二进制编排未移植（端点返回明确错误） |
+| `services/plugin_host.py` / `plugin_manager.py` | `internal/plugins/` | ⚠️ Go 原生 HTTP 配置驱动插件可执行；Python `run(ctx)` 插件不支持 |
+| `routers/monitor.py`（SSE 推流） | `internal/monitorbus/` + `routers/peripherals.go` | ✅ 近 5 小时日志 + SSE 心跳 |
+| `routers/app_update.py` / `cloud_meta.py` / `free_models.py` / `online_providers.py` / `accounts.py` / `cli_import.py` | `internal/peripherals/` + 同名路由 | ✅ 更新检查/云端元数据/免费模型/在线目录/账号/CLI 导入；自更新落地未移植 |
+| `services/autostart.py` | `internal/system/` | ✅ Windows 自启管理 |
 
-## 阶段 5：插件系统重设计（Python 绑定，需新契约）
+## 阶段 5：插件系统（已完成 Go 原生子集）
 
-现状：进程内 `importlib` 执行用户 Python，插件直接 import 后端内部模块。
-Go 版方案（建议）：
+Python 版在进程内 `importlib` 执行用户 Python；Go 版不内嵌 CPython：
 
-1. **Python sidecar**：`pluginhost` 子进程 + stdin/stdout JSON-RPC，存量插件零改动可用（需打包一份精简 Python）
-2. **HTTP 契约插件**：插件=任意语言的可执行/HTTP 服务，新插件走此路线
-3. `script_plugin_manager/context/permissions/settings/task_runner.py` 全部按新契约重写
+1. ✅ **HTTP 契约插件**：manifest 带 `http` 段，由 Go 原生 HTTP 执行（`{{param}}` 模板），支持安装/启停/设置/审计/定时执行
+2. ❌ **Python `run(ctx)` 插件**：明确返回"运行时未移植"，不伪装成功；需 Python sidecar 才能兼容存量插件
+3. ❌ **apiserver 型插件**：二进制编排未移植
 
 ## 阶段 6：桌面壳（Wails）
 
@@ -83,6 +82,6 @@ Wails v2 单语言覆盖；exe 图标/版本资源用 `goversioninfo`。
 | 项 | Python | Go |
 |---|---|---|
 | 版本信息 | 运行时 spawn `git describe` | 编译期 ldflags 注入 |
-| litellm 依赖 | `/v1/multi/*` 使用 | 移除，阶段 2 原生实现扇出 |
+| litellm 依赖 | `/v1/multi/*` 并发扇出 | 移除；Go 串行逐目标扇出（结果语义一致，延迟略高） |
 | 时间戳 | CURRENT_TIMESTAMP/onupdate | BeforeCreate/BeforeUpdate 钩子（同一落库格式） |
 | alembic | 迁移脚本 | 无；建表+补列清单（`alembic_version` 表原样保留不读） |

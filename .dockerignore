@@ -1,0 +1,7 @@
+.git
+data
+localrouter
+localrouter.exe
+*.log
+*.err
+frontend/node_modules

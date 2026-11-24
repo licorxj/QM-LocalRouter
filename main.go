@@ -2,7 +2,7 @@
 //
 // 启动流程对应 Python app/main.py 的 lifespan：
 //
-//	init_db → seed → (TODO: 调度器/apiserver 恢复) → HTTP 服务 → 优雅停机
+//	init_db → seed → 定时调度循环（apiserver 二进制编排未移植） → HTTP 服务 → 优雅停机
 package main
 
 import (

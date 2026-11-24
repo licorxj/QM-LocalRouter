@@ -22,6 +22,7 @@ import (
 	"github.com/licorxj/localrouter/internal/providers/cline"
 	"github.com/licorxj/localrouter/internal/providers/opencode"
 	"github.com/licorxj/localrouter/internal/providers/qoder"
+	"github.com/licorxj/localrouter/internal/providers/workbuddy"
 	"github.com/licorxj/localrouter/internal/providers/zcode"
 )
 
@@ -65,6 +66,34 @@ func fetchCatalog(provider *models.Provider, key *models.ApiKey) ([]map[string]a
 	}
 	if strings.HasPrefix(authType, "qoder") || strings.HasPrefix(profile, "qoder") {
 		return fetchQoderCatalog(provider, key)
+	}
+	// WorkBuddy / CodeBuddy：官方 /v3/config 目录（而非 OpenAI /models）。
+	if strings.HasPrefix(authType, "workbuddy") || strings.HasPrefix(profile, "workbuddy") ||
+		strings.HasPrefix(profile, "codebuddy") {
+		cred := workbuddyCatalogCredential(key)
+		region := workbuddy.ResolveRegion(cred, provider.BaseURL)
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		items, e := workbuddy.ListModels(ctx, region, cred)
+		if e != nil {
+			return nil, e
+		}
+		out := make([]map[string]any, 0, len(items))
+		for _, m := range items {
+			mid := ""
+			if v, ok := m["model_id"].(string); ok {
+				mid = v
+			}
+			if mid == "" {
+				continue
+			}
+			item := gin.H{"model_id": mid}
+			for k, v := range knownFields(mid, m) {
+				item[k] = v
+			}
+			out = append(out, map[string]any(item))
+		}
+		return out, nil
 	}
 	// OpenCode CLI 账号（opencode serve 动态目录）。
 	if key != nil && key.OAuthProfile == "opencode" {
@@ -225,6 +254,29 @@ func fetchCatalog(provider *models.Provider, key *models.ApiKey) ([]map[string]a
 		return out, nil
 	}
 	return nil, fmt.Errorf("unsupported protocol %q", provider.Protocol)
+}
+
+// workbuddyCatalogCredential 从加密 oauth_refresh + key_value 组装 WorkBuddy 凭据。
+func workbuddyCatalogCredential(key *models.ApiKey) workbuddy.M {
+	cred := workbuddy.M{}
+	if key == nil {
+		return cred
+	}
+	if key.OAuthRefresh != "" {
+		if blob, err := crypto.DecryptValue(key.OAuthRefresh); err == nil {
+			var obj workbuddy.M
+			if json.Unmarshal([]byte(blob), &obj) == nil {
+				cred = obj
+			}
+		}
+	}
+	if key.KeyValue != "" {
+		if plain, err := crypto.DecryptValue(key.KeyValue); err == nil && plain != "" {
+			cred["access_token"] = plain
+			cred["device_token"] = plain
+		}
+	}
+	return cred
 }
 
 // fetchQoderCatalog 拉取 Qoder / QoderCN 原生账号模型目录。

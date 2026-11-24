@@ -155,32 +155,32 @@
 
 | ID | 任务 | 文件位置 |
 |---|---|---|
-| T-13 | 统一 balancer 入口：骨架版 `PickKey`/`nextRotationIndex` 与 `full.go` 的完整实现并存，清理旧 TODO | `internal/balancer/balancer.go:57,73` |
+| ~~T-13~~ | ~~统一 balancer 入口~~ ✅ 已清理：`balancer.go` 仅留包注释与 `ErrNoKey` 移至 `full.go`，唯一实现为 `SelectRule`/`SelectKeyForProvider` | `internal/balancer/full.go` |
 | ~~T-14~~ | ~~补 `/supported`、`/hot-providers` 静态清单~~ ✅ T-11 已完成 | `internal/peripherals/static.go` |
 | ~~T-15~~ | ~~探测接口补 Qoder/OpenCode/Cline 分支~~ ✅ 已完成 | `internal/routers/api_keys.go` |
-| T-16 | models fetch/sync 补 WorkBuddy 专用目录（Qoder/OpenCode/Cline/ZCode 已完成） | `internal/routers/models_api.go` |
-| T-17 | 更新 `docs/MAPPING.md` 状态（部分阶段标记已过时，HANDOFF.md 为准） | `docs/MAPPING.md` |
-| T-18 | 移植运维脚本 `start.bat/sh`、`install.bat/sh`、Docker 构建 | 项目根 |
-| T-19 | 完整回归：用 Python 真实数据 + 各 provider 真实账号跑一遍 | 全部 |
+| ~~T-16~~ | ~~models fetch/sync 补 WorkBuddy 专用目录~~ ✅ `workbuddy.ListModels` GET /v3/config + 可见模型过滤 + cn/gl 前缀，fetch/sync 双路径已接入 | `internal/providers/workbuddy/catalog.go` + `internal/routers/models_api.go` |
+| ~~T-17~~ | ~~更新 `docs/MAPPING.md` 状态~~ ✅ 全部阶段表格补完成/部分完成/不支持标记 | `docs/MAPPING.md` |
+| ~~T-18~~ | ~~运维脚本/Docker~~ ✅ `start/stop/install.bat|sh` + Dockerfile + .dockerignore（Go 单端口 12002，前端已内嵌） | 项目根 |
+| T-19 | 完整回归：自动化部分 ✅（`go test ./...` 全绿 + 全路由注册冒烟）；**真实账号端到端待用户执行**（需用户提供各平台凭据） | 全部 |
 
 ---
 
-## 代码内 TODO 索引（17 处）
+## 代码内 TODO 索引（已清零，保留历史清单）
 
 ```
-main.go:4                         调度器/apiserver 启动恢复
-main.go:65                        plugins / monitor 等路由注册
-internal/forward/forwarder.go:5   逆向 provider 注释（WorkBuddy 已接入，其余待做）
-internal/forward/forwarder.go:107 非标准协议的错误提示
-internal/balancer/balancer.go:57  failover 语义对齐
-internal/balancer/balancer.go:73  轮询下标偏移核对
-internal/routers/api_keys.go:331  probeKey 分支桩
-internal/routers/providers.go:96  /supported 清单
-internal/routers/providers.go:101 /supported/{id}
-internal/routers/providers.go:105 /hot-providers
-internal/routers/proxy.go:57      多模型聚合
-internal/routers/scheduled_tasks.go:2,219,226  插件执行引擎
-internal/routers/models_api.go:53 专用模型目录
+[已完成] main.go:4                 调度器启动（apiserver 编排明确未移植）
+[已完成] main.go:65                plugins / monitor 等路由注册
+[已完成] internal/forward/forwarder.go:5   provider 接入（WorkBuddy/Qoder/ZCode/OpenCode/Cline）
+[已完成] internal/forward/forwarder.go:107 非标准协议错误提示
+[已完成] internal/balancer/balancer.go:57  failover 语义（full.go coolingRank）
+[已完成] internal/balancer/balancer.go:73  轮询下标（rotationIndex.Next）
+[已完成] internal/routers/api_keys.go:331  probeKey 分支桩
+[已完成] internal/routers/providers.go:96  /supported 清单
+[已完成] internal/routers/providers.go:101 /supported/{id}
+[已完成] internal/routers/providers.go:105 /hot-providers
+[已完成] internal/routers/proxy.go:57      多模型聚合
+[已完成] internal/routers/scheduled_tasks.go:2,219,226  插件执行引擎
+[已完成] internal/routers/models_api.go:53 专用模型目录
 ```
 
 ---

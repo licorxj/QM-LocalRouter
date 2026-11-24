@@ -3,6 +3,7 @@
 package balancer
 
 import (
+	"errors"
 	"math/rand"
 	"sort"
 	"sync"
@@ -13,6 +14,9 @@ import (
 	"github.com/licorxj/localrouter/internal/keyhealth"
 	"github.com/licorxj/localrouter/internal/models"
 )
+
+// ErrNoKey 表示该 Provider 当前没有可用 key（全部失效/冷却中/未配置）。
+var ErrNoKey = errors.New("该平台没有可用的 API Key")
 
 // ---- KeyUsageTracker：每 key 的 RPM / 总次数（进程内，对齐 Python） ----
 

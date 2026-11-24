@@ -19,28 +19,39 @@ Python 版 LocalRouter（`Y:\ApiRouteManeger`）的 Go 重写。**单文件 32MB
 | **WorkBuddy/CodeBuddy provider**（482行，SSE聚合） | 已移植并接入转发链路 ✅ |
 | 开机自启（Windows VBS）/ 服务管理 / 备份自动任务 | 已实现 |
 
-### 🚧 未移植（重要）
+### ✅ 后续补齐
 
-- **部分逆向 provider**：Qoder / ZCode / OpenCode / Cline / 本地CLI凭据导入尚未移植
-  （移植 agent 遇 API 频率限制）。**WorkBuddy/CodeBuddy 已完整移植并接入**（用户主力账号）。
-  标准 OpenAI/Gemini/Claude 协议平台**完全可用**。未移植平台调用时返回明确错误。
-  详见 `docs/MAPPING.md` 阶段 3。
-- 插件系统（进程内 Python 插件）、SSE 可视化监控、在线平台目录等周边端点。
+- 逆向 provider：Qoder/QoderCN、ZCode、OpenCode、Cline 均已移植并接入
+  forwarder / key 探测 / 模型目录；本地 CLI 凭据导入与 OAuth 流程也已接入。
+  真实账号端到端需要用户提供凭据后验收。
+- 周边端点：监控 SSE、更新检查、云端元数据、免费模型、在线/支持平台模板均已实现。
+- 插件系统：HTTP 配置驱动插件可执行 + 定时任务真实执行；
+  Python `run(ctx)` 插件、apiserver 二进制编排明确返回"未移植"，不伪装成功。
+
+### 🚧 仍待处理
+
+- 真实账号端到端回归（需用户凭据）；桌面原生窗口壳（可选，Wails/webview）。
 
 ## 快速开始
 
-```bash
-# 构建（缓存已指向 G:\gocache，见 scripts/build.bat）
-scripts\build.bat v3.1.0
+```bat
+:: 一键安装/构建（Windows）
+install.bat
 
-# 运行（双击 exe 亦可）—— 前端已内嵌
-.\localrouter.exe
-# → http://127.0.0.1:12002   （与 Python 版同端口）
+:: 启动（双击 exe 亦可）—— 前端已内嵌，单端口
+start.bat
+:: → http://127.0.0.1:12002   （与 Python 版同端口）
 
-# 指向 Python 版现有数据（无缝复用）
+:: 停止
+stop.bat
+
+:: 指向 Python 版现有数据（无缝复用）
 set LOCALROUTER_DATA_DIR=Y:\ApiRouteManeger\backend\data
 .\localrouter.exe
 ```
+
+Linux/macOS：`install.sh` / `start.sh` / `stop.sh`；
+Docker：`docker build -t localrouter-go . && docker run -p 12002:12002 localrouter-go`。
 
 **注意**：Python 版和 Go 版不要同时监听 12002。
 
@@ -55,9 +66,10 @@ set LOCALROUTER_DATA_DIR=Y:\ApiRouteManeger\backend\data
 | 项 | Python | Go |
 |---|---|---|
 | 版本信息 | 运行时 git describe | 编译期 ldflags |
-| litellm | `/v1/multi/*` 使用 | 移除（阶段 3 原生实现） |
-| 前端 | 独立 dist 目录 | go:embed 编入二进制 |
-| 逆向 provider | 全部支持 | 阶段 3（见上） |
+| litellm | `/v1/multi/*` 并发扇出 | 移除；Go 串行逐目标，结果语义一致 |
+| 前端 | 独立 dist 目录 + nginx | go:embed 编入二进制，单端口 12002 |
+| 插件 | 进程内 Python `run(ctx)` | HTTP 配置驱动插件；Python 入口明确不支持 |
+| 自更新落地 | git pull + npm build + execv | 仅 dry_run 计划；需手动替换二进制 |
 
 ## 测试
 

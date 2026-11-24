@@ -352,8 +352,8 @@ func probeQoderCreds(key *models.ApiKey, plainKey string) map[string]any {
 }
 
 // probeKey 对应 _probe_single_key：纯 HTTP 探测（可并发），不写库。
-// 返回 key_id/alias/success/message/latency_ms/kind/status_code。
-// TODO(阶段3): qoder/opencode/cline 分支接入对应 provider 客户端。
+// 返回 key_id/alias/success/message/latency_ms/kind/status_code；
+// WorkBuddy/Qoder/ZCode/OpenCode/Cline 专用分支在下方分派。
 func probeKey(db *gorm.DB, provider *models.Provider, key *models.ApiKey) gin.H {
 	realKey, err := crypto.DecryptValue(key.KeyValue)
 	if err != nil {
