@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/licorxj/localrouter/internal/models"
+	"github.com/licorxj/localrouter/internal/peripherals"
 )
 
 // RegisterProviders 注册 /api/providers 系列。
@@ -93,16 +94,19 @@ func RegisterProviders(r *gin.Engine, db *gorm.DB) {
 	// ---- 静态目录类端点（骨架占位）----
 
 	g.GET("/supported", func(c *gin.Context) {
-		// TODO(移植): providers.py:91-155 的支持平台模板清单
-		c.JSON(http.StatusOK, []any{})
+		c.JSON(http.StatusOK, peripherals.Supported(c.Query("protocol"), c.Query("search")))
 	})
 
 	g.GET("/supported/:providerID", func(c *gin.Context) {
-		apiError(c, http.StatusNotFound, "平台模板不存在（待移植 providers.py /supported/{id}）")
+		item, ok := peripherals.SupportedDetail(c.Param("providerID"))
+		if !ok {
+			apiError(c, http.StatusNotFound, "平台模板不存在")
+			return
+		}
+		c.JSON(http.StatusOK, item)
 	})
 
 	g.GET("/hot-providers", func(c *gin.Context) {
-		// TODO(移植): 热门平台清单（曾出过弹窗为空的 bug，见 git 3b040c3）
-		c.JSON(http.StatusOK, []any{})
+		c.JSON(http.StatusOK, peripherals.HotProviders())
 	})
 }

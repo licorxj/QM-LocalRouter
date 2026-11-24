@@ -132,17 +132,17 @@
 - **测试**：manifest 安装→HTTP 执行→审计→禁用拒绝、定时执行写记录、插件端点与任务端点全链路
 - **不支持**：CPython `importlib` 加载 `run(ctx)` 与 `ctx.credentials/database/settings` 能力注入、`__main_loop__`、UI 自动化类插件、apiserver 二进制编排、echobird 原生 worker 执行链
 
-### T-11　周边端点 ⬜
+### T-11　周边端点 ✅（代码完成）
 
-| 端点 | Python 源 | 备注 |
+| 端点 | Python 源 | Go 实现 |
 |---|---|---|
-| `/api/monitor` | `routers/monitor.py` | SSE 实时推流；forwarder 有 `_broadcast_start` 钩子 |
-| `/api/update` | `routers/app_update.py`(461) | git fetch/pull + npm build + 自重启（Go 版需改成 go build） |
-| `/api/cloud` | `routers/cloud_meta.py` | 云端元数据 |
-| `/api/providers/free-models` | `routers/free_models.py` | 免费模型池 |
-| `/api/providers/online` | `routers/online_providers.py` | 在线平台目录 |
-| `/api/providers/supported` / `hot-providers` | `routers/providers.py`(91-155) | **当前返回空数组**，前端"热门平台弹窗"会空（原项目 git `3b040c3` 修过此 bug） |
-| `/api/settings/repository*` | `routers/settings.py` | git 状态与更新 |
+| `/api/monitor/recent`、`/stream` | `routers/monitor.py` | 近 5 小时日志 + token 聚合；`internal/monitorbus` 进程内事件总线，`forward.writeLog` 落库后广播；SSE 30s 心跳 |
+| `/api/update/check`、`/apply`、`/status` | `routers/app_update.py` | GitHub Releases 对比（5 分钟缓存）；`dry_run=true` 返回计划，真实自更新落地明确返回未移植 |
+| `/api/cloud/meta` | `routers/cloud_meta.py` | 公告 + 赞助席位，5 分钟缓存，公开端点直连 |
+| `/api/providers/free-models`、`/join` | `routers/free_models.py` | OpenCode Zen / Kilo 免费池实时拉取（10 分钟缓存），join 创建免密 provider/key/models |
+| `/api/providers/online-providers`、`/refresh` | `routers/online_providers.py` | 从 Python `data/online_providers.json` 导出内嵌快照（源码已有数据，避免运行期外网依赖） |
+| `/api/providers/supported`、`/hot-providers` | `routers/providers.py`(91-155) | `scripts/export_provider_templates.py` 从 Python 注册表导出 32 个模板 + 热门清单内嵌，空弹窗问题已消除 |
+| `/api/settings/repository`、`/repository/update` | `routers/settings.py` | git 状态（branch/behind/clean，可选 fetch）+ `git pull --ff-only`（要求工作区干净；Go 版提示需重新 go build） |
 
 ### T-12　原生桌面窗口壳 ⬜（可选）
 
@@ -156,7 +156,7 @@
 | ID | 任务 | 文件位置 |
 |---|---|---|
 | T-13 | 统一 balancer 入口：骨架版 `PickKey`/`nextRotationIndex` 与 `full.go` 的完整实现并存，清理旧 TODO | `internal/balancer/balancer.go:57,73` |
-| T-14 | 补 `/supported`、`/hot-providers` 静态清单（前端弹窗为空） | `internal/routers/providers.go:96,105` |
+| ~~T-14~~ | ~~补 `/supported`、`/hot-providers` 静态清单~~ ✅ T-11 已完成 | `internal/peripherals/static.go` |
 | ~~T-15~~ | ~~探测接口补 Qoder/OpenCode/Cline 分支~~ ✅ 已完成 | `internal/routers/api_keys.go` |
 | T-16 | models fetch/sync 补 WorkBuddy 专用目录（Qoder/OpenCode/Cline/ZCode 已完成） | `internal/routers/models_api.go` |
 | T-17 | 更新 `docs/MAPPING.md` 状态（部分阶段标记已过时，HANDOFF.md 为准） | `docs/MAPPING.md` |

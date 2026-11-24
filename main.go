@@ -69,9 +69,9 @@ func main() {
 	routers.RegisterOAuth(r, db)
 	routers.RegisterPlugins(r)
 	routers.RegisterScriptPlugins(r, db)
+	routers.RegisterPeripherals(r, db)
 	plugins.StartScheduler(db)
-	// TODO(移植): monitor / app_update / free_models / online_providers / cloud_meta
-	// T-05/T-07/T-10 已完成：accounts / cli_import / oauth / plugins 见上方注册。
+	// T-05/T-07/T-10/T-11 已完成：accounts / cli_import / oauth / plugins / 周边端点见上方注册。
 
 	// ---- 生产前端托管 ----
 	distDir := resolveFrontendDist()

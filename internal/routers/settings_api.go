@@ -6,6 +6,10 @@ package routers
 import (
 	"net"
 	"net/http"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -72,6 +76,93 @@ func RegisterSettings(r *gin.Engine) {
 	g.GET("/lan-ip", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"ip": detectLANIP()})
 	})
+
+	g.GET("/repository", func(c *gin.Context) {
+		status, err := repositoryStatus(c.Query("fetch") != "false")
+		if err != nil {
+			apiError(c, err.code, err.message)
+			return
+		}
+		c.JSON(http.StatusOK, status)
+	})
+
+	g.POST("/repository/update", func(c *gin.Context) {
+		status, err := repositoryStatus(true)
+		if err != nil {
+			apiError(c, err.code, err.message)
+			return
+		}
+		if !status["working_tree_clean"].(bool) {
+			apiError(c, http.StatusConflict, "工作区有本地改动，请先提交或 stash")
+			return
+		}
+		if status["update_available"] != true {
+			c.JSON(http.StatusOK, gin.H{"updated": false, "message": "Already up to date.", "status": status})
+			return
+		}
+		root := repoRoot()
+		cmd := exec.Command("git", "pull", "--ff-only", "origin", status["branch"].(string))
+		cmd.Dir = root
+		out, runErr := cmd.CombinedOutput()
+		if runErr != nil {
+			apiError(c, http.StatusBadGateway, strings.TrimSpace(string(out)))
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"updated": true, "output": strings.TrimSpace(string(out)),
+			"rebuild_required": true, "message": "源码已更新；Go 版需重新 go build 才能生效",
+		})
+	})
+}
+
+type repoError struct {
+	code    int
+	message string
+}
+
+func (e *repoError) Error() string { return e.message }
+
+func repoRoot() string { return filepath.Dir(config.DATA_DIR) }
+
+func runGit(args ...string) (string, error) {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = repoRoot()
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return strings.TrimSpace(string(out)), err
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+func repositoryStatus(fetch bool) (map[string]any, *repoError) {
+	if _, err := exec.LookPath("git"); err != nil {
+		return nil, &repoError{http.StatusNotFound, "Git 未安装"}
+	}
+	if _, err := runGit("rev-parse", "--is-inside-work-tree"); err != nil {
+		return nil, &repoError{http.StatusNotFound, "This installation is not a Git repository"}
+	}
+	branch, err := runGit("branch", "--show-current")
+	if err != nil || branch == "" {
+		return nil, &repoError{http.StatusInternalServerError, "无法读取当前分支"}
+	}
+	if fetch {
+		if out, err := runGit("fetch", "origin", branch); err != nil {
+			return nil, &repoError{http.StatusBadGateway, out}
+		}
+	}
+	remote, _ := runGit("remote", "get-url", "origin")
+	local, _ := runGit("rev-parse", "HEAD")
+	behindText, err := runGit("rev-list", "--count", "HEAD..FETCH_HEAD")
+	if err != nil {
+		behindText = "0"
+	}
+	behind, _ := strconv.Atoi(behindText)
+	changes, _ := runGit("status", "--porcelain")
+	return map[string]any{
+		"repository_url": remote, "branch": branch, "local_commit": local,
+		"behind_count": behind, "update_available": behind > 0,
+		"working_tree_clean": changes == "",
+	}, nil
 }
 
 // detectLANIP 用 UDP 拨号探测本机出口 IP（不真正发包）。

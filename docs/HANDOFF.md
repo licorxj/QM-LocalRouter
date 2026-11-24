@@ -80,6 +80,7 @@
 | **媒体代理** | `internal/forward/media.go` + `internal/routers/media.go` | embeddings/image/transcription/tts/video 全链；Gemini 转换复用 adapter；httptest 端到端通过 |
 | **多模型聚合** | `internal/routers/multi.go` | `/v1/multi/*` 串行 fan-out，策略/直连目标 + 流式首成功；httptest 验证通过 |
 | **插件与定时任务** | `internal/plugins` + `routers/plugin_endpoints.go` | HTTP 配置驱动插件可执行；定时任务真实执行 + 20s 调度循环；Python 入口脚本明确不支持 |
+| **周边端点** | `internal/peripherals` + `routers/peripherals.go` | 监控 SSE、更新检查、云端元数据、免费模型、在线/支持平台模板、git 仓库状态 |
 | 前端托管 | `internal/routers/spa.go` + `embed.go` | 移走磁盘前端后单 exe 仍能服务首页/JS |
 | 开机自启 | `internal/system` | Windows VBS 脚本 |
 
@@ -153,6 +154,8 @@ Y:\localrouter-go\
 │   ├── accounts\                 账号中心平台目录与卡片 DTO
 │   ├── oauth\                    ★ 平台 OAuth 流程 + 内置 oauth_profiles.json
 │   ├── plugins\                  ★ 插件存储/HTTP 执行/定时任务调度
+│   ├── peripherals\              ★ 监控总线/平台模板/免费模型/更新检查
+│   ├── monitorbus\               ★ 日志事件总线（SSE）
 │   ├── accessauth\               入站鉴权 + 端点分组
 │   ├── browserauth\              PBKDF2 + 手写 HS256 JWT
 │   ├── middleware\               动态 CORS

@@ -28,6 +28,7 @@ import (
 	"github.com/licorxj/localrouter/internal/crypto"
 	"github.com/licorxj/localrouter/internal/keyhealth"
 	"github.com/licorxj/localrouter/internal/models"
+	"github.com/licorxj/localrouter/internal/monitorbus"
 	"github.com/licorxj/localrouter/internal/providers/cline"
 	"github.com/licorxj/localrouter/internal/providers/opencode"
 	"github.com/licorxj/localrouter/internal/providers/qoder"
@@ -679,7 +680,16 @@ func writeLog(db *gorm.DB, providerID, keyID int, model, reqBody string, isStrea
 	if errMsg != "" {
 		entry.ErrorMessage = &errMsg
 	}
-	go func() { _ = db.Create(&entry).Error }()
+	go func() {
+		if err := db.Create(&entry).Error; err != nil {
+			return
+		}
+		monitorbus.Publish(map[string]any{
+			"id": entry.ID, "provider_id": providerID, "model": model,
+			"status_code": status, "latency_ms": 0, "total_tokens": entry.TotalTokens,
+			"error_message": errMsg, "created_at": entry.CreatedAt,
+		})
+	}()
 }
 func apiError(c *gin.Context, code int, detail string) {
 	c.JSON(code, gin.H{"detail": detail})
