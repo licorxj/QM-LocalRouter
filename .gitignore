@@ -1,0 +1,16 @@
+# Go 构建产物
+*.exe
+*.test
+*.out
+
+# 运行期数据（与 Python 端同一套 data/ 布局，绝不入库）
+data/
+# 注意：frontend/dist 必须入库——go:embed 需要它编译单 exe
+
+# 本地环境
+.env
+
+# IDE / OS
+.idea/
+.vscode/
+Thumbs.db

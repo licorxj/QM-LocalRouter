@@ -1,0 +1,69 @@
+[
+  {
+    "function": "imagen_response_to_openai",
+    "case_name": "predictions",
+    "input": [
+      {
+        "predictions": [
+          {
+            "bytesBase64Encoded": "YWJj"
+          }
+        ]
+      },
+      "imagen-3.0"
+    ],
+    "output": {
+      "created": 1700000000,
+      "data": [
+        {
+          "b64_json": "YWJj",
+          "revised_prompt": ""
+        }
+      ]
+    }
+  },
+  {
+    "function": "imagen_response_to_openai",
+    "case_name": "candidates",
+    "input": [
+      {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "inlineData": {
+                    "mimeType": "image/jpeg",
+                    "data": "ZGVm"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "imagen-3.0"
+    ],
+    "output": {
+      "created": 1700000000,
+      "data": [
+        {
+          "b64_json": "ZGVm",
+          "revised_prompt": ""
+        }
+      ]
+    }
+  },
+  {
+    "function": "imagen_response_to_openai",
+    "case_name": "empty",
+    "input": [
+      {},
+      "imagen-3.0"
+    ],
+    "output": {
+      "created": 1700000000,
+      "data": []
+    }
+  }
+]

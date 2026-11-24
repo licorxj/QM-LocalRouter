@@ -1,0 +1,121 @@
+[
+  {
+    "function": "video_response_to_openai",
+    "case_name": "agnes_task_id",
+    "input": [
+      {
+        "task_id": "task-1",
+        "status": "queued",
+        "created": 1700000000
+      },
+      ""
+    ],
+    "output": {
+      "id": "task-1",
+      "object": "video.generation",
+      "status": "queued",
+      "video_url": "",
+      "created": 1700000000
+    }
+  },
+  {
+    "function": "video_response_to_openai",
+    "case_name": "agnes_id_completed",
+    "input": [
+      {
+        "id": "abc",
+        "status": "completed",
+        "url": "https://example.com/cat.png",
+        "created": 123
+      },
+      ""
+    ],
+    "output": {
+      "id": "abc",
+      "object": "video.generation",
+      "status": "completed",
+      "video_url": "https://example.com/cat.png",
+      "created": 123
+    }
+  },
+  {
+    "function": "video_response_to_openai",
+    "case_name": "veo_done",
+    "input": [
+      {
+        "name": "projects/p/locations/l/operations/op-1",
+        "done": true
+      },
+      ""
+    ],
+    "output": {
+      "id": "op-1",
+      "object": "video.generation",
+      "status": "completed",
+      "created": 1700000000
+    }
+  },
+  {
+    "function": "video_response_to_openai",
+    "case_name": "veo_in_progress",
+    "input": [
+      {
+        "name": "op-2",
+        "done": false
+      },
+      ""
+    ],
+    "output": {
+      "id": "op-2",
+      "object": "video.generation",
+      "status": "in_progress",
+      "created": 1700000000
+    }
+  },
+  {
+    "function": "video_response_to_openai",
+    "case_name": "unknown_with_task_id",
+    "input": [
+      {
+        "raw": {
+          "foo": 1
+        }
+      },
+      "task-9"
+    ],
+    "output": {
+      "id": "task-9",
+      "object": "video.generation",
+      "status": "unknown",
+      "raw": {
+        "raw": {
+          "foo": 1
+        }
+      },
+      "created": 1700000000
+    }
+  },
+  {
+    "function": "video_response_to_openai",
+    "case_name": "unknown_no_task_id",
+    "input": [
+      {
+        "raw": {
+          "foo": 1
+        }
+      },
+      ""
+    ],
+    "output": {
+      "id": "vid-000000000000",
+      "object": "video.generation",
+      "status": "unknown",
+      "raw": {
+        "raw": {
+          "foo": 1
+        }
+      },
+      "created": 1700000000
+    }
+  }
+]

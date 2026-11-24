@@ -1,0 +1,421 @@
+[
+  {
+    "function": "gemini_request_to_chat",
+    "case_name": "minimal",
+    "input": [
+      {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Hello"
+              }
+            ]
+          }
+        ]
+      },
+      "gemini-2.0-flash"
+    ],
+    "output": {
+      "model": "gemini-2.0-flash",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hello"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "function": "gemini_request_to_chat",
+    "case_name": "system_instruction_and_multi_turn",
+    "input": [
+      {
+        "systemInstruction": {
+          "parts": [
+            {
+              "text": "Be brief."
+            }
+          ]
+        },
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Hi"
+              }
+            ]
+          },
+          {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Hello"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Bye"
+              }
+            ]
+          }
+        ],
+        "generationConfig": {
+          "temperature": 0.3,
+          "topP": 0.8,
+          "topK": 5,
+          "maxOutputTokens": 100,
+          "stopSequences": [
+            "END"
+          ]
+        }
+      },
+      "gemini-2.0-flash"
+    ],
+    "output": {
+      "model": "gemini-2.0-flash",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "Be brief."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hi"
+            }
+          ]
+        },
+        {
+          "role": "model",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hello"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Bye"
+            }
+          ]
+        }
+      ],
+      "temperature": 0.3,
+      "top_p": 0.8,
+      "top_k": 5,
+      "max_tokens": 100,
+      "stop": [
+        "END"
+      ]
+    }
+  },
+  {
+    "function": "gemini_request_to_chat",
+    "case_name": "function_declarations_and_tool_config_any",
+    "input": [
+      {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "x"
+              }
+            ]
+          }
+        ],
+        "tools": [
+          {
+            "functionDeclarations": [
+              {
+                "name": "get_weather",
+                "description": "Get weather",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "toolConfig": {
+          "functionCallingConfig": {
+            "mode": "ANY"
+          }
+        }
+      },
+      "gemini-2.0-flash"
+    ],
+    "output": {
+      "model": "gemini-2.0-flash",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_weather",
+            "description": "Get weather",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "tool_choice": "required"
+    }
+  },
+  {
+    "function": "gemini_request_to_chat",
+    "case_name": "google_search_tool_config_none",
+    "input": [
+      {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "news"
+              }
+            ]
+          }
+        ],
+        "tools": [
+          {
+            "google_search": {}
+          }
+        ],
+        "toolConfig": {
+          "functionCallingConfig": {
+            "mode": "NONE"
+          }
+        }
+      },
+      "gemini-2.0-flash"
+    ],
+    "output": {
+      "model": "gemini-2.0-flash",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "news"
+            }
+          ]
+        }
+      ],
+      "web_search_options": {},
+      "tool_choice": "none"
+    }
+  },
+  {
+    "function": "gemini_request_to_chat",
+    "case_name": "multimodal_inline_and_file_data",
+    "input": [
+      {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "look"
+              },
+              {
+                "inlineData": {
+                  "mimeType": "image/png",
+                  "data": "YWJj"
+                }
+              },
+              {
+                "inline_data": {
+                  "mime_type": "audio/wav",
+                  "data": "/////w=="
+                }
+              },
+              {
+                "fileData": {
+                  "fileUri": "gs://bucket/img.png"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gemini-2.0-flash"
+    ],
+    "output": {
+      "model": "gemini-2.0-flash",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "look"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,YWJj"
+              }
+            },
+            {
+              "type": "input_audio",
+              "input_audio": {
+                "data": "/////w==",
+                "format": "wav"
+              }
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "gs://bucket/img.png"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "function": "gemini_request_to_chat",
+    "case_name": "snake_case_variants",
+    "input": [
+      {
+        "system_instruction": {
+          "parts": [
+            {
+              "text": "sys"
+            }
+          ]
+        },
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "x"
+              }
+            ]
+          }
+        ],
+        "generation_config": {
+          "topP": 0.5,
+          "maxOutputTokens": 20
+        },
+        "tools": [
+          {
+            "function_declarations": [
+              {
+                "name": "f",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            ]
+          }
+        ],
+        "tool_config": {
+          "function_calling_config": {
+            "mode": "AUTO"
+          }
+        }
+      },
+      "gemini-2.0-flash"
+    ],
+    "output": {
+      "model": "gemini-2.0-flash",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "sys"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        }
+      ],
+      "top_p": 0.5,
+      "max_tokens": 20,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "f",
+            "description": "",
+            "parameters": {
+              "type": "object"
+            }
+          }
+        }
+      ],
+      "tool_choice": "auto"
+    }
+  },
+  {
+    "function": "gemini_request_to_chat",
+    "case_name": "empty_contents",
+    "input": [
+      {
+        "contents": []
+      },
+      "gemini-2.0-flash"
+    ],
+    "output": {
+      "model": "gemini-2.0-flash",
+      "messages": []
+    }
+  }
+]

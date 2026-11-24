@@ -1,0 +1,430 @@
+[
+  {
+    "function": "claude_request_to_chat",
+    "case_name": "minimal",
+    "input": [
+      {
+        "model": "claude-3-5-sonnet",
+        "max_tokens": 1024,
+        "messages": [
+          {
+            "role": "user",
+            "content": "Hello"
+          }
+        ]
+      }
+    ],
+    "output": {
+      "model": "claude-3-5-sonnet",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hello"
+            }
+          ]
+        }
+      ],
+      "max_tokens": 1024
+    }
+  },
+  {
+    "function": "claude_request_to_chat",
+    "case_name": "system_string_and_multi_turn",
+    "input": [
+      {
+        "model": "claude-3-5-sonnet",
+        "max_tokens": 100,
+        "temperature": 0.4,
+        "top_p": 0.9,
+        "top_k": 5,
+        "stop_sequences": [
+          "END"
+        ],
+        "system": "Be helpful.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Hi"
+          },
+          {
+            "role": "assistant",
+            "content": "Hello"
+          },
+          {
+            "role": "user",
+            "content": "Bye"
+          }
+        ]
+      }
+    ],
+    "output": {
+      "model": "claude-3-5-sonnet",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Be helpful."
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hi"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hello"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Bye"
+            }
+          ]
+        }
+      ],
+      "max_tokens": 100,
+      "temperature": 0.4,
+      "top_p": 0.9,
+      "top_k": 5,
+      "stop": [
+        "END"
+      ]
+    }
+  },
+  {
+    "function": "claude_request_to_chat",
+    "case_name": "system_block_list",
+    "input": [
+      {
+        "model": "claude-3",
+        "max_tokens": 50,
+        "system": [
+          {
+            "type": "text",
+            "text": "A"
+          },
+          {
+            "type": "text",
+            "text": "B"
+          }
+        ],
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ]
+      }
+    ],
+    "output": {
+      "model": "claude-3",
+      "messages": [
+        {
+          "role": "system",
+          "content": "A\nB"
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        }
+      ],
+      "max_tokens": 50
+    }
+  },
+  {
+    "function": "claude_request_to_chat",
+    "case_name": "tools_and_tool_choice",
+    "input": [
+      {
+        "model": "claude-3",
+        "max_tokens": 50,
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get weather",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "any"
+        }
+      }
+    ],
+    "output": {
+      "model": "claude-3",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        }
+      ],
+      "max_tokens": 50,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_weather",
+            "description": "Get weather",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "tool_choice": "required"
+    }
+  },
+  {
+    "function": "claude_request_to_chat",
+    "case_name": "web_search_tool",
+    "input": [
+      {
+        "model": "claude-3",
+        "max_tokens": 50,
+        "messages": [
+          {
+            "role": "user",
+            "content": "news"
+          }
+        ],
+        "tools": [
+          {
+            "type": "web_search_20250305",
+            "name": "web_search"
+          }
+        ]
+      }
+    ],
+    "output": {
+      "model": "claude-3",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "news"
+            }
+          ]
+        }
+      ],
+      "max_tokens": 50,
+      "web_search_options": {}
+    }
+  },
+  {
+    "function": "claude_request_to_chat",
+    "case_name": "multimodal_and_tool_blocks",
+    "input": [
+      {
+        "model": "claude-3",
+        "max_tokens": 50,
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "look"
+              },
+              {
+                "type": "image",
+                "source": {
+                  "type": "base64",
+                  "media_type": "image/png",
+                  "data": "YWJj"
+                }
+              },
+              {
+                "type": "image",
+                "source": {
+                  "type": "url",
+                  "url": "https://example.com/cat.png"
+                }
+              },
+              {
+                "type": "tool_result",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ok"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "f",
+                "input": {
+                  "a": 1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "output": {
+      "model": "claude-3",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "look"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,YWJj"
+              }
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "https://example.com/cat.png"
+              }
+            },
+            {
+              "type": "text",
+              "text": "[tool_result] ok"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"tool_call\": \"f\", \"input\": {\"a\": 1}}"
+            }
+          ]
+        }
+      ],
+      "max_tokens": 50
+    }
+  },
+  {
+    "function": "claude_request_to_chat",
+    "case_name": "tool_choice_variants",
+    "input": [
+      {
+        "model": "claude-3",
+        "max_tokens": 50,
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "tools": [
+          {
+            "name": "f",
+            "input_schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "tool",
+          "name": "f"
+        }
+      }
+    ],
+    "output": {
+      "model": "claude-3",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        }
+      ],
+      "max_tokens": 50,
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "f",
+            "description": "",
+            "parameters": {
+              "type": "object"
+            }
+          }
+        }
+      ],
+      "tool_choice": {
+        "type": "function",
+        "function": {
+          "name": "f"
+        }
+      }
+    }
+  },
+  {
+    "function": "claude_request_to_chat",
+    "case_name": "empty_messages",
+    "input": [
+      {
+        "model": "claude-3",
+        "max_tokens": 10,
+        "messages": []
+      }
+    ],
+    "output": {
+      "model": "claude-3",
+      "messages": [],
+      "max_tokens": 10
+    }
+  }
+]

@@ -1,0 +1,103 @@
+[
+  {
+    "function": "claude_stream_chunk_to_openai",
+    "case_name": "content_delta_text",
+    "input": [
+      {
+        "type": "content_block_delta",
+        "delta": {
+          "type": "text_delta",
+          "text": "Hello"
+        }
+      },
+      "claude-3",
+      "chatcmpl-stream-1"
+    ],
+    "output": {
+      "id": "chatcmpl-stream-1",
+      "object": "chat.completion.chunk",
+      "created": 1700000000,
+      "model": "claude-3",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "content": "Hello"
+          },
+          "finish_reason": null
+        }
+      ]
+    }
+  },
+  {
+    "function": "claude_stream_chunk_to_openai",
+    "case_name": "content_delta_empty",
+    "input": [
+      {
+        "type": "content_block_delta",
+        "delta": {
+          "type": "text_delta",
+          "text": ""
+        }
+      },
+      "claude-3",
+      "chatcmpl-stream-1"
+    ],
+    "output": null
+  },
+  {
+    "function": "claude_stream_chunk_to_openai",
+    "case_name": "message_stop",
+    "input": [
+      {
+        "type": "message_stop"
+      },
+      "claude-3",
+      "chatcmpl-stream-1"
+    ],
+    "output": {
+      "id": "chatcmpl-stream-1",
+      "object": "chat.completion.chunk",
+      "created": 1700000000,
+      "model": "claude-3",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {},
+          "finish_reason": "stop"
+        }
+      ]
+    }
+  },
+  {
+    "function": "claude_stream_chunk_to_openai",
+    "case_name": "message_start_unknown",
+    "input": [
+      {
+        "type": "message_start",
+        "message": {
+          "id": "msg_1"
+        }
+      },
+      "claude-3",
+      "chatcmpl-stream-1"
+    ],
+    "output": null
+  },
+  {
+    "function": "claude_stream_chunk_to_openai",
+    "case_name": "input_json_delta_unknown",
+    "input": [
+      {
+        "type": "content_block_delta",
+        "delta": {
+          "type": "input_json_delta",
+          "partial_json": "{"
+        }
+      },
+      "claude-3",
+      "chatcmpl-stream-1"
+    ],
+    "output": null
+  }
+]

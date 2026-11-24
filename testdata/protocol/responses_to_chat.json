@@ -1,0 +1,261 @@
+[
+  {
+    "function": "responses_to_chat",
+    "case_name": "simple_text",
+    "input": [
+      {
+        "id": "resp_1",
+        "output": [
+          {
+            "type": "message",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Hello"
+              }
+            ]
+          }
+        ],
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 5
+        }
+      },
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "resp_1",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-4o",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Hello"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "total_tokens": 15
+      }
+    }
+  },
+  {
+    "function": "responses_to_chat",
+    "case_name": "function_call",
+    "input": [
+      {
+        "output": [
+          {
+            "type": "function_call",
+            "call_id": "call_1",
+            "name": "get_weather",
+            "arguments": {
+              "city": "Beijing"
+            }
+          }
+        ]
+      },
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-4o",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "get_weather",
+                  "arguments": "{\"city\": \"Beijing\"}"
+                }
+              }
+            ]
+          },
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  {
+    "function": "responses_to_chat",
+    "case_name": "output_image",
+    "input": [
+      {
+        "output": [
+          {
+            "type": "message",
+            "content": [
+              {
+                "type": "output_image",
+                "image_url": "https://example.com/cat.png"
+              }
+            ]
+          }
+        ]
+      },
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-4o",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "![image](https://example.com/cat.png)"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  {
+    "function": "responses_to_chat",
+    "case_name": "usage_total_tokens",
+    "input": [
+      {
+        "output": [],
+        "usage": {
+          "input_tokens": 3,
+          "output_tokens": 4,
+          "total_tokens": 99
+        }
+      },
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-4o",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": ""
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 3,
+        "completion_tokens": 4,
+        "total_tokens": 99
+      }
+    }
+  },
+  {
+    "function": "responses_to_chat",
+    "case_name": "text_and_function_call",
+    "input": [
+      {
+        "output": [
+          {
+            "type": "message",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "calling"
+              }
+            ]
+          },
+          {
+            "type": "function_call",
+            "call_id": "call_2",
+            "name": "search",
+            "arguments": "{\"q\":\"x\"}"
+          }
+        ]
+      },
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-4o",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "calling",
+            "tool_calls": [
+              {
+                "id": "call_2",
+                "type": "function",
+                "function": {
+                  "name": "search",
+                  "arguments": "{\"q\":\"x\"}"
+                }
+              }
+            ]
+          },
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  {
+    "function": "responses_to_chat",
+    "case_name": "empty_output",
+    "input": [
+      {},
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-4o",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": ""
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  }
+]

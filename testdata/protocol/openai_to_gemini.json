@@ -1,0 +1,471 @@
+[
+  {
+    "function": "openai_to_gemini",
+    "case_name": "minimal",
+    "input": [
+      {
+        "model": "gemini-2.0-flash",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Hello"
+          }
+        ]
+      }
+    ],
+    "output": [
+      {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Hello"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "content-type": "application/json"
+      }
+    ]
+  },
+  {
+    "function": "openai_to_gemini",
+    "case_name": "system_and_multi_turn",
+    "input": [
+      {
+        "model": "gemini-2.0-flash",
+        "max_tokens": 512,
+        "temperature": 0.3,
+        "top_p": 0.8,
+        "messages": [
+          {
+            "role": "system",
+            "content": "Be concise."
+          },
+          {
+            "role": "user",
+            "content": "Hi"
+          },
+          {
+            "role": "assistant",
+            "content": "Hello"
+          },
+          {
+            "role": "user",
+            "content": "Bye"
+          }
+        ]
+      }
+    ],
+    "output": [
+      {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Hi"
+              }
+            ]
+          },
+          {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Hello"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Bye"
+              }
+            ]
+          }
+        ],
+        "systemInstruction": {
+          "parts": [
+            {
+              "text": "Be concise."
+            }
+          ]
+        },
+        "generationConfig": {
+          "temperature": 0.3,
+          "maxOutputTokens": 512,
+          "topP": 0.8
+        }
+      },
+      {
+        "content-type": "application/json"
+      }
+    ]
+  },
+  {
+    "function": "openai_to_gemini",
+    "case_name": "assistant_tool_calls_and_tool_result",
+    "input": [
+      {
+        "model": "gemini-2.0-flash",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Weather?"
+          },
+          {
+            "role": "assistant",
+            "content": "checking",
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "get_weather",
+                  "arguments": "{\"city\":\"Beijing\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "name": "get_weather",
+            "content": "{\"temp\": 25}"
+          }
+        ]
+      }
+    ],
+    "output": [
+      {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Weather?"
+              }
+            ]
+          },
+          {
+            "role": "model",
+            "parts": [
+              {
+                "text": "checking"
+              },
+              {
+                "functionCall": {
+                  "name": "get_weather",
+                  "args": {
+                    "city": "Beijing"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "parts": [
+              {
+                "functionResponse": {
+                  "name": "get_weather",
+                  "response": {
+                    "temp": 25
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "content-type": "application/json"
+      }
+    ]
+  },
+  {
+    "function": "openai_to_gemini",
+    "case_name": "tools_google_search_and_tool_choice",
+    "input": [
+      {
+        "model": "gemini-2.0-flash",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Search"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the weather",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "city"
+                ]
+              }
+            }
+          },
+          {
+            "type": "web_search",
+            "name": "web_search"
+          }
+        ],
+        "tool_choice": "required"
+      }
+    ],
+    "output": [
+      {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Search"
+              }
+            ]
+          }
+        ],
+        "tools": [
+          {
+            "functionDeclarations": [
+              {
+                "name": "get_weather",
+                "description": "Get the weather",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "google_search": {}
+          }
+        ],
+        "toolConfig": {
+          "functionCallingConfig": {
+            "mode": "ANY"
+          }
+        }
+      },
+      {
+        "content-type": "application/json"
+      }
+    ]
+  },
+  {
+    "function": "openai_to_gemini",
+    "case_name": "multimodal_image_audio",
+    "input": [
+      {
+        "model": "gemini-2.0-flash",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "describe"
+              },
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"
+                }
+              },
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "https://example.com/cat.png"
+                }
+              },
+              {
+                "type": "input_audio",
+                "input_audio": {
+                  "data": "/////w==",
+                  "format": "mp3"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "output": [
+      {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "describe"
+              },
+              {
+                "inline_data": {
+                  "mime_type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"
+                }
+              },
+              {
+                "file_data": {
+                  "file_uri": "https://example.com/cat.png",
+                  "mime_type": "image/*"
+                }
+              },
+              {
+                "inline_data": {
+                  "mime_type": "audio/mp3",
+                  "data": "/////w=="
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "content-type": "application/json"
+      }
+    ]
+  },
+  {
+    "function": "openai_to_gemini",
+    "case_name": "tool_choice_none",
+    "input": [
+      {
+        "model": "gemini-2.0-flash",
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get the weather",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "city"
+                ]
+              }
+            }
+          }
+        ],
+        "tool_choice": "none"
+      }
+    ],
+    "output": [
+      {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "x"
+              }
+            ]
+          }
+        ],
+        "tools": [
+          {
+            "functionDeclarations": [
+              {
+                "name": "get_weather",
+                "description": "Get the weather",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "toolConfig": {
+          "functionCallingConfig": {
+            "mode": "NONE"
+          }
+        }
+      },
+      {
+        "content-type": "application/json"
+      }
+    ]
+  },
+  {
+    "function": "openai_to_gemini",
+    "case_name": "empty_content_boundary",
+    "input": [
+      {
+        "model": "gemini-2.0-flash",
+        "messages": [
+          {
+            "role": "user",
+            "content": ""
+          },
+          {
+            "role": "system",
+            "content": ""
+          }
+        ]
+      }
+    ],
+    "output": [
+      {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": ""
+              }
+            ]
+          }
+        ],
+        "systemInstruction": {
+          "parts": [
+            {
+              "text": ""
+            }
+          ]
+        }
+      },
+      {
+        "content-type": "application/json"
+      }
+    ]
+  }
+]

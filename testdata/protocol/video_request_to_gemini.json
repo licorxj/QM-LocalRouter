@@ -1,0 +1,103 @@
+[
+  {
+    "function": "video_request_to_gemini",
+    "case_name": "prompt_only",
+    "input": [
+      {
+        "prompt": "a cat"
+      }
+    ],
+    "output": {
+      "instances": [
+        {
+          "prompt": "a cat"
+        }
+      ],
+      "parameters": {}
+    }
+  },
+  {
+    "function": "video_request_to_gemini",
+    "case_name": "gcs_image",
+    "input": [
+      {
+        "prompt": "a cat",
+        "image": "gs://bucket/img.png",
+        "num_frames": 121,
+        "n": 2,
+        "seed": 7
+      }
+    ],
+    "output": {
+      "instances": [
+        {
+          "prompt": "a cat",
+          "image": {
+            "gcsUri": "gs://bucket/img.png"
+          }
+        }
+      ],
+      "parameters": {
+        "sampleCount": 2,
+        "seed": 7
+      }
+    }
+  },
+  {
+    "function": "video_request_to_gemini",
+    "case_name": "base64_image",
+    "input": [
+      {
+        "prompt": "a cat",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"
+      }
+    ],
+    "output": {
+      "instances": [
+        {
+          "prompt": "a cat",
+          "image": {
+            "bytesBase64Encoded": ""
+          }
+        }
+      ],
+      "parameters": {}
+    }
+  },
+  {
+    "function": "video_request_to_gemini",
+    "case_name": "num_frames_no_seed",
+    "input": [
+      {
+        "prompt": "x",
+        "num_frames": 61,
+        "n": 3
+      }
+    ],
+    "output": {
+      "instances": [
+        {
+          "prompt": "x"
+        }
+      ],
+      "parameters": {
+        "sampleCount": 3
+      }
+    }
+  },
+  {
+    "function": "video_request_to_gemini",
+    "case_name": "empty",
+    "input": [
+      {}
+    ],
+    "output": {
+      "instances": [
+        {
+          "prompt": ""
+        }
+      ],
+      "parameters": {}
+    }
+  }
+]

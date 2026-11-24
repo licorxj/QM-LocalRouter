@@ -1,0 +1,181 @@
+[
+  {
+    "function": "openai_tts_to_gemini",
+    "case_name": "minimal",
+    "input": [
+      {
+        "model": "gemini-2.5-flash-preview-tts",
+        "input": "Hello",
+        "voice": "Kore"
+      }
+    ],
+    "output": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "Hello"
+            }
+          ]
+        }
+      ],
+      "generationConfig": {
+        "responseModalities": [
+          "AUDIO"
+        ],
+        "speechConfig": {
+          "voiceConfig": {
+            "prebuiltVoiceConfig": {
+              "voiceName": "Kore"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "function": "openai_tts_to_gemini",
+    "case_name": "string_speed",
+    "input": [
+      {
+        "model": "gemini-2.5-flash-preview-tts",
+        "input": "Hi",
+        "voice": "Aoede",
+        "speed": "1.5"
+      }
+    ],
+    "output": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "Hi"
+            }
+          ]
+        }
+      ],
+      "generationConfig": {
+        "responseModalities": [
+          "AUDIO"
+        ],
+        "speechConfig": {
+          "voiceConfig": {
+            "prebuiltVoiceConfig": {
+              "voiceName": "Aoede"
+            }
+          },
+          "speakingRate": 1.5
+        }
+      }
+    }
+  },
+  {
+    "function": "openai_tts_to_gemini",
+    "case_name": "numeric_speed",
+    "input": [
+      {
+        "model": "gemini-2.5-flash-preview-tts",
+        "input": "Hi",
+        "voice": "Kore",
+        "speed": 0.8
+      }
+    ],
+    "output": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "Hi"
+            }
+          ]
+        }
+      ],
+      "generationConfig": {
+        "responseModalities": [
+          "AUDIO"
+        ],
+        "speechConfig": {
+          "voiceConfig": {
+            "prebuiltVoiceConfig": {
+              "voiceName": "Kore"
+            }
+          },
+          "speakingRate": 0.8
+        }
+      }
+    }
+  },
+  {
+    "function": "openai_tts_to_gemini",
+    "case_name": "empty_input",
+    "input": [
+      {
+        "model": "gemini-2.5-flash-preview-tts"
+      }
+    ],
+    "output": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "generationConfig": {
+        "responseModalities": [
+          "AUDIO"
+        ],
+        "speechConfig": {
+          "voiceConfig": {
+            "prebuiltVoiceConfig": {
+              "voiceName": "Kore"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "function": "openai_tts_to_gemini",
+    "case_name": "custom_voice",
+    "input": [
+      {
+        "model": "gemini-2.5",
+        "input": "test",
+        "voice": "Charon",
+        "speed": 2
+      }
+    ],
+    "output": {
+      "contents": [
+        {
+          "role": "user",
+          "parts": [
+            {
+              "text": "test"
+            }
+          ]
+        }
+      ],
+      "generationConfig": {
+        "responseModalities": [
+          "AUDIO"
+        ],
+        "speechConfig": {
+          "voiceConfig": {
+            "prebuiltVoiceConfig": {
+              "voiceName": "Charon"
+            }
+          },
+          "speakingRate": 2.0
+        }
+      }
+    }
+  }
+]

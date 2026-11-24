@@ -1,0 +1,147 @@
+[
+  {
+    "function": "openai_image_to_gemini",
+    "case_name": "gemini_simple",
+    "input": [
+      {
+        "model": "gemini-2.0-flash-preview-image-generation",
+        "prompt": "a cat"
+      }
+    ],
+    "output": {
+      "body": {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "a cat"
+              }
+            ]
+          }
+        ],
+        "generationConfig": {
+          "responseModalities": [
+            "TEXT",
+            "IMAGE"
+          ]
+        }
+      },
+      "action": "generateContent"
+    }
+  },
+  {
+    "function": "openai_image_to_gemini",
+    "case_name": "gemini_candidate_count",
+    "input": [
+      {
+        "model": "gemini-2.0-flash-preview-image-generation",
+        "prompt": "a dog",
+        "n": 3
+      }
+    ],
+    "output": {
+      "body": {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "a dog"
+              }
+            ]
+          }
+        ],
+        "generationConfig": {
+          "responseModalities": [
+            "TEXT",
+            "IMAGE"
+          ],
+          "candidateCount": 3
+        }
+      },
+      "action": "generateContent"
+    }
+  },
+  {
+    "function": "openai_image_to_gemini",
+    "case_name": "imagen_predict",
+    "input": [
+      {
+        "model": "imagen-3.0-generate-002",
+        "prompt": "a bird",
+        "n": 2,
+        "size": "512x512"
+      }
+    ],
+    "output": {
+      "body": {
+        "instances": [
+          {
+            "prompt": "a bird"
+          }
+        ],
+        "parameters": {
+          "sampleCount": 2,
+          "width": 512,
+          "height": 512
+        }
+      },
+      "action": "predict"
+    }
+  },
+  {
+    "function": "openai_image_to_gemini",
+    "case_name": "imagen_invalid_size",
+    "input": [
+      {
+        "model": "imagen-3.0",
+        "prompt": "x",
+        "size": "huge"
+      }
+    ],
+    "output": {
+      "body": {
+        "instances": [
+          {
+            "prompt": "x"
+          }
+        ],
+        "parameters": {
+          "sampleCount": 1
+        }
+      },
+      "action": "predict"
+    }
+  },
+  {
+    "function": "openai_image_to_gemini",
+    "case_name": "empty_model_default_size",
+    "input": [
+      {
+        "prompt": "x"
+      }
+    ],
+    "output": {
+      "body": {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "x"
+              }
+            ]
+          }
+        ],
+        "generationConfig": {
+          "responseModalities": [
+            "TEXT",
+            "IMAGE"
+          ]
+        }
+      },
+      "action": "generateContent"
+    }
+  }
+]

@@ -1,0 +1,136 @@
+[
+  {
+    "function": "convert_openai_stream_to_claude_chunks",
+    "case_name": "content_delta",
+    "input": [
+      {
+        "choices": [
+          {
+            "delta": {
+              "content": "Hello"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      "msg_1",
+      {}
+    ],
+    "output": "event: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 0, \"delta\": {\"type\": \"text_delta\", \"text\": \"Hello\"}}\n\n"
+  },
+  {
+    "function": "convert_openai_stream_to_claude_chunks",
+    "case_name": "tool_call_delta_first_chunk",
+    "input": [
+      {
+        "choices": [
+          {
+            "delta": {
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "get_weather",
+                    "arguments": "{\"city\":"
+                  }
+                }
+              ]
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      "msg_1",
+      {}
+    ],
+    "output": "event: content_block_start\ndata: {\"type\": \"content_block_start\", \"index\": 0, \"content_block\": {\"type\": \"tool_use\", \"id\": \"call_1\", \"name\": \"get_weather\", \"input\": {}}}\n\nevent: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 0, \"delta\": {\"type\": \"input_json_delta\", \"partial_json\": \"{\\\"city\\\":\"}}\n\n"
+  },
+  {
+    "function": "convert_openai_stream_to_claude_chunks",
+    "case_name": "finish_stop_no_tools",
+    "input": [
+      {
+        "choices": [
+          {
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      "msg_1",
+      {}
+    ],
+    "output": "event: message_stop\ndata: {\"type\": \"message_stop\"}\n\n"
+  },
+  {
+    "function": "convert_openai_stream_to_claude_chunks",
+    "case_name": "finish_tool_calls_with_pending_state",
+    "input": [
+      {
+        "choices": [
+          {
+            "delta": {},
+            "finish_reason": "tool_calls"
+          }
+        ]
+      },
+      "msg_1",
+      {
+        "_claude_tool_blocks": {
+          "0": {
+            "block_index": 0,
+            "started": true
+          }
+        },
+        "_claude_next_index": [
+          1
+        ]
+      }
+    ],
+    "output": "event: content_block_stop\ndata: {\"type\": \"content_block_stop\", \"index\": 0}\n\nevent: message_stop\ndata: {\"type\": \"message_stop\"}\n\n"
+  },
+  {
+    "function": "convert_openai_stream_to_claude_chunks",
+    "case_name": "empty_choices",
+    "input": [
+      {
+        "choices": []
+      },
+      "msg_1",
+      {}
+    ],
+    "output": null
+  },
+  {
+    "function": "convert_openai_stream_to_claude_chunks",
+    "case_name": "combined_content_and_tool_delta",
+    "input": [
+      {
+        "choices": [
+          {
+            "delta": {
+              "content": "thinking",
+              "tool_calls": [
+                {
+                  "index": 1,
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "search",
+                    "arguments": "{\"q\":\"x\"}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      "msg_1",
+      {}
+    ],
+    "output": "event: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 0, \"delta\": {\"type\": \"text_delta\", \"text\": \"thinking\"}}\n\nevent: content_block_start\ndata: {\"type\": \"content_block_start\", \"index\": 0, \"content_block\": {\"type\": \"tool_use\", \"id\": \"call_2\", \"name\": \"search\", \"input\": {}}}\n\nevent: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 0, \"delta\": {\"type\": \"input_json_delta\", \"partial_json\": \"{\\\"q\\\":\\\"x\\\"}\"}}\n\n"
+  }
+]

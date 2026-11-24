@@ -1,0 +1,149 @@
+[
+  {
+    "function": "openai_video_request",
+    "case_name": "minimal",
+    "input": [
+      {
+        "model": "veo-2",
+        "prompt": "a cat"
+      }
+    ],
+    "output": {
+      "model": "veo-2",
+      "prompt": "a cat",
+      "image": null,
+      "images": [],
+      "mode": "ti2vid",
+      "n": 1,
+      "size": "1152x768",
+      "num_frames": 121,
+      "frame_rate": 24,
+      "seed": null,
+      "negative_prompt": null,
+      "extra_body": {}
+    }
+  },
+  {
+    "function": "openai_video_request",
+    "case_name": "all_fields",
+    "input": [
+      {
+        "model": "veo-2",
+        "prompt": "a cat",
+        "image": "https://example.com/cat.png",
+        "images": [
+          "https://example.com/cat.png"
+        ],
+        "mode": "i2v",
+        "n": 2,
+        "size": "1280x720",
+        "num_frames": 61,
+        "frame_rate": 30,
+        "seed": 42,
+        "negative_prompt": "blurry",
+        "extra_body": {
+          "foo": "bar"
+        }
+      }
+    ],
+    "output": {
+      "model": "veo-2",
+      "prompt": "a cat",
+      "image": "https://example.com/cat.png",
+      "images": [
+        "https://example.com/cat.png"
+      ],
+      "mode": "i2v",
+      "n": 2,
+      "size": "1280x720",
+      "num_frames": 61,
+      "frame_rate": 30,
+      "seed": 42,
+      "negative_prompt": "blurry",
+      "extra_body": {
+        "foo": "bar"
+      }
+    }
+  },
+  {
+    "function": "openai_video_request",
+    "case_name": "init_image_alias",
+    "input": [
+      {
+        "model": "veo-2",
+        "prompt": "x",
+        "init_image": "https://example.com/cat.png"
+      }
+    ],
+    "output": {
+      "model": "veo-2",
+      "prompt": "x",
+      "image": "https://example.com/cat.png",
+      "images": [],
+      "mode": "ti2vid",
+      "n": 1,
+      "size": "1152x768",
+      "num_frames": 121,
+      "frame_rate": 24,
+      "seed": null,
+      "negative_prompt": null,
+      "extra_body": {}
+    }
+  },
+  {
+    "function": "openai_video_request",
+    "case_name": "images_only",
+    "input": [
+      {
+        "model": "veo-2",
+        "prompt": "x",
+        "images": [
+          "https://example.com/cat.png",
+          "https://example.com/cat.png"
+        ]
+      }
+    ],
+    "output": {
+      "model": "veo-2",
+      "prompt": "x",
+      "image": null,
+      "images": [
+        "https://example.com/cat.png",
+        "https://example.com/cat.png"
+      ],
+      "mode": "ti2vid",
+      "n": 1,
+      "size": "1152x768",
+      "num_frames": 121,
+      "frame_rate": 24,
+      "seed": null,
+      "negative_prompt": null,
+      "extra_body": {}
+    }
+  },
+  {
+    "function": "openai_video_request",
+    "case_name": "null_seed",
+    "input": [
+      {
+        "model": "veo-2",
+        "prompt": "x",
+        "seed": null
+      }
+    ],
+    "output": {
+      "model": "veo-2",
+      "prompt": "x",
+      "image": null,
+      "images": [],
+      "mode": "ti2vid",
+      "n": 1,
+      "size": "1152x768",
+      "num_frames": 121,
+      "frame_rate": 24,
+      "seed": null,
+      "negative_prompt": null,
+      "extra_body": {}
+    }
+  }
+]

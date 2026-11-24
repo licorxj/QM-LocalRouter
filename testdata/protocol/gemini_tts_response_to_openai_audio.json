@@ -1,0 +1,110 @@
+[
+  {
+    "function": "gemini_tts_response_to_openai_audio",
+    "case_name": "inline_data_valid",
+    "input": [
+      {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "inlineData": {
+                    "mimeType": "audio/pcm",
+                    "data": "SGVsbG8gV29ybGQ="
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "output": {
+      "bytes_base64": "SGVsbG8gV29ybGQ="
+    }
+  },
+  {
+    "function": "gemini_tts_response_to_openai_audio",
+    "case_name": "no_candidates",
+    "input": [
+      {}
+    ],
+    "output": {
+      "bytes_base64": ""
+    }
+  },
+  {
+    "function": "gemini_tts_response_to_openai_audio",
+    "case_name": "no_inline_data",
+    "input": [
+      {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "x"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "output": {
+      "bytes_base64": ""
+    }
+  },
+  {
+    "function": "gemini_tts_response_to_openai_audio",
+    "case_name": "inline_data_empty",
+    "input": [
+      {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "inlineData": {
+                    "data": ""
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "output": {
+      "bytes_base64": ""
+    }
+  },
+  {
+    "function": "gemini_tts_response_to_openai_audio",
+    "case_name": "second_part_inline",
+    "input": [
+      {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "x"
+                },
+                {
+                  "inlineData": {
+                    "data": "AQID"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "output": {
+      "bytes_base64": "AQID"
+    }
+  }
+]

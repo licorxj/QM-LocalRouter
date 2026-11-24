@@ -1,0 +1,460 @@
+[
+  {
+    "function": "chat_completion_to_response",
+    "case_name": "simple_text",
+    "input": [
+      {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "Hello"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "created": 1700000000
+      },
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "resp_000000000000000000000000",
+      "object": "response",
+      "created_at": 1700000000,
+      "status": "completed",
+      "error": null,
+      "incomplete_details": null,
+      "instructions": null,
+      "max_output_tokens": null,
+      "model": "gpt-4o",
+      "output": [
+        {
+          "id": "msg_00000000000000000000",
+          "type": "message",
+          "status": "completed",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "Hello",
+              "annotations": []
+            }
+          ]
+        }
+      ],
+      "parallel_tool_calls": true,
+      "previous_response_id": null,
+      "reasoning": {
+        "effort": null,
+        "summary": null
+      },
+      "store": false,
+      "temperature": 1.0,
+      "text": {
+        "format": {
+          "type": "text"
+        }
+      },
+      "tool_choice": "auto",
+      "tools": [],
+      "top_p": 1.0,
+      "truncation": "disabled",
+      "usage": null,
+      "user": null,
+      "metadata": {}
+    }
+  },
+  {
+    "function": "chat_completion_to_response",
+    "case_name": "tool_calls",
+    "input": [
+      {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "get_weather",
+                    "arguments": "{\"city\":\"Beijing\"}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ]
+      },
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "resp_000000000000000000000000",
+      "object": "response",
+      "created_at": 1700000000,
+      "status": "completed",
+      "error": null,
+      "incomplete_details": null,
+      "instructions": null,
+      "max_output_tokens": null,
+      "model": "gpt-4o",
+      "output": [
+        {
+          "id": "fc_00000000000000000000",
+          "type": "function_call",
+          "status": "completed",
+          "call_id": "call_1",
+          "name": "get_weather",
+          "arguments": "{\"city\":\"Beijing\"}"
+        }
+      ],
+      "parallel_tool_calls": true,
+      "previous_response_id": null,
+      "reasoning": {
+        "effort": null,
+        "summary": null
+      },
+      "store": false,
+      "temperature": 1.0,
+      "text": {
+        "format": {
+          "type": "text"
+        }
+      },
+      "tool_choice": "auto",
+      "tools": [],
+      "top_p": 1.0,
+      "truncation": "disabled",
+      "usage": null,
+      "user": null,
+      "metadata": {}
+    }
+  },
+  {
+    "function": "chat_completion_to_response",
+    "case_name": "length_incomplete",
+    "input": [
+      {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "trunc"
+            },
+            "finish_reason": "length"
+          }
+        ]
+      },
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "resp_000000000000000000000000",
+      "object": "response",
+      "created_at": 1700000000,
+      "status": "incomplete",
+      "error": null,
+      "incomplete_details": {
+        "reason": "max_output_tokens"
+      },
+      "instructions": null,
+      "max_output_tokens": null,
+      "model": "gpt-4o",
+      "output": [
+        {
+          "id": "msg_00000000000000000000",
+          "type": "message",
+          "status": "completed",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "trunc",
+              "annotations": []
+            }
+          ]
+        }
+      ],
+      "parallel_tool_calls": true,
+      "previous_response_id": null,
+      "reasoning": {
+        "effort": null,
+        "summary": null
+      },
+      "store": false,
+      "temperature": 1.0,
+      "text": {
+        "format": {
+          "type": "text"
+        }
+      },
+      "tool_choice": "auto",
+      "tools": [],
+      "top_p": 1.0,
+      "truncation": "disabled",
+      "usage": null,
+      "user": null,
+      "metadata": {}
+    }
+  },
+  {
+    "function": "chat_completion_to_response",
+    "case_name": "usage_with_details",
+    "input": [
+      {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "Hi"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 2
+          }
+        }
+      },
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "resp_000000000000000000000000",
+      "object": "response",
+      "created_at": 1700000000,
+      "status": "completed",
+      "error": null,
+      "incomplete_details": null,
+      "instructions": null,
+      "max_output_tokens": null,
+      "model": "gpt-4o",
+      "output": [
+        {
+          "id": "msg_00000000000000000000",
+          "type": "message",
+          "status": "completed",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "Hi",
+              "annotations": []
+            }
+          ]
+        }
+      ],
+      "parallel_tool_calls": true,
+      "previous_response_id": null,
+      "reasoning": {
+        "effort": null,
+        "summary": null
+      },
+      "store": false,
+      "temperature": 1.0,
+      "text": {
+        "format": {
+          "type": "text"
+        }
+      },
+      "tool_choice": "auto",
+      "tools": [],
+      "top_p": 1.0,
+      "truncation": "disabled",
+      "usage": {
+        "input_tokens": 10,
+        "input_tokens_details": {
+          "cached_tokens": 3
+        },
+        "output_tokens": 5,
+        "output_tokens_details": {
+          "reasoning_tokens": 2
+        },
+        "total_tokens": 15
+      },
+      "user": null,
+      "metadata": {}
+    }
+  },
+  {
+    "function": "chat_completion_to_response",
+    "case_name": "all_optional_params",
+    "input": [
+      {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "Hi"
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      "gpt-4o",
+      "resp_custom",
+      "Be brief.",
+      200
+    ],
+    "output": {
+      "id": "resp_custom",
+      "object": "response",
+      "created_at": 1700000000,
+      "status": "completed",
+      "error": null,
+      "incomplete_details": null,
+      "instructions": "Be brief.",
+      "max_output_tokens": 200,
+      "model": "gpt-4o",
+      "output": [
+        {
+          "id": "msg_00000000000000000000",
+          "type": "message",
+          "status": "completed",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "Hi",
+              "annotations": []
+            }
+          ]
+        }
+      ],
+      "parallel_tool_calls": true,
+      "previous_response_id": null,
+      "reasoning": {
+        "effort": null,
+        "summary": null
+      },
+      "store": false,
+      "temperature": 1.0,
+      "text": {
+        "format": {
+          "type": "text"
+        }
+      },
+      "tool_choice": "auto",
+      "tools": [],
+      "top_p": 1.0,
+      "truncation": "disabled",
+      "usage": null,
+      "user": null,
+      "metadata": {}
+    }
+  },
+  {
+    "function": "chat_completion_to_response",
+    "case_name": "empty_choices",
+    "input": [
+      {},
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "resp_000000000000000000000000",
+      "object": "response",
+      "created_at": 1700000000,
+      "status": "completed",
+      "error": null,
+      "incomplete_details": null,
+      "instructions": null,
+      "max_output_tokens": null,
+      "model": "gpt-4o",
+      "output": [],
+      "parallel_tool_calls": true,
+      "previous_response_id": null,
+      "reasoning": {
+        "effort": null,
+        "summary": null
+      },
+      "store": false,
+      "temperature": 1.0,
+      "text": {
+        "format": {
+          "type": "text"
+        }
+      },
+      "tool_choice": "auto",
+      "tools": [],
+      "top_p": 1.0,
+      "truncation": "disabled",
+      "usage": null,
+      "user": null,
+      "metadata": {}
+    }
+  },
+  {
+    "function": "chat_completion_to_response",
+    "case_name": "content_filter",
+    "input": [
+      {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "x"
+            },
+            "finish_reason": "content_filter"
+          }
+        ]
+      },
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "resp_000000000000000000000000",
+      "object": "response",
+      "created_at": 1700000000,
+      "status": "incomplete",
+      "error": null,
+      "incomplete_details": {
+        "reason": "content_filter"
+      },
+      "instructions": null,
+      "max_output_tokens": null,
+      "model": "gpt-4o",
+      "output": [
+        {
+          "id": "msg_00000000000000000000",
+          "type": "message",
+          "status": "completed",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "x",
+              "annotations": []
+            }
+          ]
+        }
+      ],
+      "parallel_tool_calls": true,
+      "previous_response_id": null,
+      "reasoning": {
+        "effort": null,
+        "summary": null
+      },
+      "store": false,
+      "temperature": 1.0,
+      "text": {
+        "format": {
+          "type": "text"
+        }
+      },
+      "tool_choice": "auto",
+      "tools": [],
+      "top_p": 1.0,
+      "truncation": "disabled",
+      "usage": null,
+      "user": null,
+      "metadata": {}
+    }
+  }
+]

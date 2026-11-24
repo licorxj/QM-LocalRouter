@@ -1,0 +1,99 @@
+[
+  {
+    "function": "convert_openai_stream_to_gemini_chunks",
+    "case_name": "content_delta",
+    "input": [
+      {
+        "choices": [
+          {
+            "delta": {
+              "content": "Hello"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {}
+    ],
+    "output": "{\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Hello\"}], \"role\": \"model\"}}]}\n"
+  },
+  {
+    "function": "convert_openai_stream_to_gemini_chunks",
+    "case_name": "tool_call_delta_then_finish",
+    "input": [
+      {
+        "choices": [
+          {
+            "delta": {
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "get_weather",
+                    "arguments": "{\"city\":\"Beijing\"}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ]
+      },
+      {}
+    ],
+    "output": "{\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"get_weather\", \"args\": {\"city\": \"Beijing\"}}}], \"role\": \"model\"}, \"finishReason\": \"STOP\"}]}\n"
+  },
+  {
+    "function": "convert_openai_stream_to_gemini_chunks",
+    "case_name": "finish_no_pending",
+    "input": [
+      {
+        "choices": [
+          {
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {}
+    ],
+    "output": "{\"candidates\": [{\"content\": {\"parts\": [], \"role\": \"model\"}, \"finishReason\": \"STOP\"}]}\n"
+  },
+  {
+    "function": "convert_openai_stream_to_gemini_chunks",
+    "case_name": "pending_state_then_finish",
+    "input": [
+      {
+        "choices": [
+          {
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "_gemini_tool_calls": {
+          "0": {
+            "id": "call_1",
+            "name": "get_weather",
+            "arguments": "{\"city\":\"Shanghai\"}"
+          }
+        }
+      }
+    ],
+    "output": "{\"candidates\": [{\"content\": {\"parts\": [{\"functionCall\": {\"name\": \"get_weather\", \"args\": {\"city\": \"Shanghai\"}}}], \"role\": \"model\"}, \"finishReason\": \"STOP\"}]}\n"
+  },
+  {
+    "function": "convert_openai_stream_to_gemini_chunks",
+    "case_name": "empty_choices",
+    "input": [
+      {
+        "choices": []
+      },
+      {}
+    ],
+    "output": null
+  }
+]

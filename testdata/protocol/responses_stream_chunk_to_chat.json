@@ -1,0 +1,93 @@
+[
+  {
+    "function": "responses_stream_chunk_to_chat",
+    "case_name": "output_text_delta",
+    "input": [
+      {
+        "type": "response.output_text.delta",
+        "delta": "Hello"
+      },
+      "gpt-4o",
+      "chatcmpl-1"
+    ],
+    "output": {
+      "id": "chatcmpl-1",
+      "object": "chat.completion.chunk",
+      "created": 1700000000,
+      "model": "gpt-4o",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "content": "Hello"
+          },
+          "finish_reason": null
+        }
+      ]
+    }
+  },
+  {
+    "function": "responses_stream_chunk_to_chat",
+    "case_name": "response_completed",
+    "input": [
+      {
+        "type": "response.completed"
+      },
+      "gpt-4o",
+      "chatcmpl-1"
+    ],
+    "output": {
+      "id": "chatcmpl-1",
+      "object": "chat.completion.chunk",
+      "created": 1700000000,
+      "model": "gpt-4o",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {},
+          "finish_reason": "stop"
+        }
+      ]
+    }
+  },
+  {
+    "function": "responses_stream_chunk_to_chat",
+    "case_name": "unknown_type",
+    "input": [
+      {
+        "type": "response.output_text.done",
+        "text": "Hello"
+      },
+      "gpt-4o",
+      "chatcmpl-1"
+    ],
+    "output": null
+  },
+  {
+    "function": "responses_stream_chunk_to_chat",
+    "case_name": "empty_delta",
+    "input": [
+      {
+        "type": "response.output_text.delta",
+        "delta": ""
+      },
+      "gpt-4o",
+      "chatcmpl-1"
+    ],
+    "output": {
+      "id": "chatcmpl-1",
+      "object": "chat.completion.chunk",
+      "created": 1700000000,
+      "model": "gpt-4o",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "content": ""
+          },
+          "finish_reason": null
+        }
+      ]
+    }
+  }
+]

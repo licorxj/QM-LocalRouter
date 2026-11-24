@@ -1,0 +1,253 @@
+[
+  {
+    "function": "openai_to_claude_response",
+    "case_name": "simple_text",
+    "input": [
+      {
+        "id": "chatcmpl-1",
+        "model": "gpt-4o",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "Hello"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5
+        }
+      }
+    ],
+    "output": {
+      "id": "chatcmpl-1",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Hello"
+        }
+      ],
+      "model": "gpt-4o",
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 10,
+        "output_tokens": 5
+      }
+    }
+  },
+  {
+    "function": "openai_to_claude_response",
+    "case_name": "image_content_array",
+    "input": [
+      {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "look"
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"
+                  }
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "https://example.com/cat.png"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "output": {
+      "id": "msg_0000000000000000",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "look"
+        },
+        {
+          "type": "image",
+          "source": {
+            "type": "base64",
+            "media_type": "image/png",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"
+          }
+        },
+        {
+          "type": "image",
+          "source": {
+            "type": "url",
+            "url": "https://example.com/cat.png"
+          }
+        }
+      ],
+      "model": "",
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    }
+  },
+  {
+    "function": "openai_to_claude_response",
+    "case_name": "tool_calls",
+    "input": [
+      {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "get_weather",
+                    "arguments": "{\"city\":\"Beijing\"}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ]
+      }
+    ],
+    "output": {
+      "id": "msg_0000000000000000",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "call_1",
+          "name": "get_weather",
+          "input": {
+            "city": "Beijing"
+          }
+        }
+      ],
+      "model": "",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    }
+  },
+  {
+    "function": "openai_to_claude_response",
+    "case_name": "length_finish",
+    "input": [
+      {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "trunc"
+            },
+            "finish_reason": "length"
+          }
+        ]
+      }
+    ],
+    "output": {
+      "id": "msg_0000000000000000",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "trunc"
+        }
+      ],
+      "model": "",
+      "stop_reason": "max_tokens",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    }
+  },
+  {
+    "function": "openai_to_claude_response",
+    "case_name": "empty_content",
+    "input": [
+      {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": ""
+            }
+          }
+        ]
+      }
+    ],
+    "output": {
+      "id": "msg_0000000000000000",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": ""
+        }
+      ],
+      "model": "",
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    }
+  },
+  {
+    "function": "openai_to_claude_response",
+    "case_name": "no_choices",
+    "input": [
+      {}
+    ],
+    "output": {
+      "id": "msg_0000000000000000",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": ""
+        }
+      ],
+      "model": "",
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    }
+  }
+]

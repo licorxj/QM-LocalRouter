@@ -1,0 +1,142 @@
+[
+  {
+    "function": "gemini_image_response_to_openai",
+    "case_name": "candidates_inline_data",
+    "input": [
+      {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "inlineData": {
+                    "mimeType": "image/png",
+                    "data": "YWJj"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "gemini-2.0-flash",
+      "a cat"
+    ],
+    "output": {
+      "created": 1700000000,
+      "data": [
+        {
+          "b64_json": "YWJj",
+          "revised_prompt": "a cat"
+        }
+      ]
+    }
+  },
+  {
+    "function": "gemini_image_response_to_openai",
+    "case_name": "multiple_inline_data",
+    "input": [
+      {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "inlineData": {
+                    "mimeType": "image/png",
+                    "data": "YWJj"
+                  }
+                },
+                {
+                  "inlineData": {
+                    "data": "ZGVm"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "gemini-2.0-flash",
+      " cats "
+    ],
+    "output": {
+      "created": 1700000000,
+      "data": [
+        {
+          "b64_json": "YWJj",
+          "revised_prompt": " cats "
+        },
+        {
+          "b64_json": "ZGVm",
+          "revised_prompt": " cats "
+        }
+      ]
+    }
+  },
+  {
+    "function": "gemini_image_response_to_openai",
+    "case_name": "predictions",
+    "input": [
+      {
+        "predictions": [
+          {
+            "bytesBase64Encoded": "YWJj"
+          },
+          {
+            "bytesBase64Encoded": ""
+          }
+        ]
+      },
+      "imagen-3.0",
+      "a dog"
+    ],
+    "output": {
+      "created": 1700000000,
+      "data": [
+        {
+          "b64_json": "YWJj",
+          "revised_prompt": "a dog"
+        }
+      ]
+    }
+  },
+  {
+    "function": "gemini_image_response_to_openai",
+    "case_name": "no_images",
+    "input": [
+      {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "no"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "gemini-2.0-flash",
+      "x"
+    ],
+    "output": {
+      "created": 1700000000,
+      "data": []
+    }
+  },
+  {
+    "function": "gemini_image_response_to_openai",
+    "case_name": "empty_data_with_prompt",
+    "input": [
+      {},
+      "gemini-2.0-flash",
+      ""
+    ],
+    "output": {
+      "created": 1700000000,
+      "data": []
+    }
+  }
+]

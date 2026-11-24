@@ -1,0 +1,134 @@
+[
+  {
+    "function": "openai_response_to_openai",
+    "case_name": "simple_passthrough",
+    "input": [
+      {
+        "id": "chatcmpl-1",
+        "object": "chat.completion",
+        "model": "gpt-4o",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "Hi"
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "chatcmpl-1",
+      "object": "chat.completion",
+      "model": "gpt-4o",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Hi"
+          },
+          "finish_reason": "stop"
+        }
+      ]
+    }
+  },
+  {
+    "function": "openai_response_to_openai",
+    "case_name": "with_tool_calls",
+    "input": [
+      {
+        "id": "chatcmpl-2",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "get_weather",
+                    "arguments": "{}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ]
+      },
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "chatcmpl-2",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "get_weather",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          },
+          "finish_reason": "tool_calls"
+        }
+      ]
+    }
+  },
+  {
+    "function": "openai_response_to_openai",
+    "case_name": "empty_dict",
+    "input": [
+      {},
+      "gpt-4o"
+    ],
+    "output": {}
+  },
+  {
+    "function": "openai_response_to_openai",
+    "case_name": "nested_structure",
+    "input": [
+      {
+        "id": "chatcmpl-3",
+        "metadata": {
+          "a": [
+            1,
+            2,
+            {
+              "b": null
+            }
+          ]
+        },
+        "choices": []
+      },
+      "gpt-4o"
+    ],
+    "output": {
+      "id": "chatcmpl-3",
+      "metadata": {
+        "a": [
+          1,
+          2,
+          {
+            "b": null
+          }
+        ]
+      },
+      "choices": []
+    }
+  }
+]
