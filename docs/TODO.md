@@ -1,0 +1,157 @@
+# LocalRouter Go 重写 — TODO 任务清单
+
+> 配套 [HANDOFF.md](HANDOFF.md)。状态：2026-11-24  
+> 图例：⬜ 未开始 / 🟡 进行中 / ✅ 完成  
+> 基线 commit：`429451a`
+
+---
+
+## P0 — 主流程可用性（最高优先级）
+
+### T-01　Qoder / QoderCN provider ⬜
+
+- **影响**：用户平台"Qoder CN"（近 30 天 44 请求）
+- **源**：`Y:\ApiRouteManeger\backend\app\services\qoder_proxy.py`(589) + `qoder_quota.py`(302)
+- **目标**：`internal/providers/qoder/`
+- **要点**：
+  - 自定义 Base64 变体 + AES-128-CBC + RSA 封包，签名必须逐字节一致
+  - 凭据在 `api_key.oauth_refresh` 解密后的 JSON blob
+  - `call_model()` → `(status, content_type, content bytes)`；`list_models()`；`QoderError(login_required/status/message)`
+  - 流式返回裸 JSON 帧（非标准 SSE），需逐行补 `data: ` 前缀
+- **关联**：`internal/providers/qoder/` → forwarder 分派（仿 `isWorkBuddy`）+ `api_keys.go:354` 的 `probeKey` Qoder 桩
+- **验收**：真实账号跑通非流式+流式，与 Python 版比对
+
+### T-02　ZCode provider ⬜
+
+- **影响**：用户平台"ZCode (z.ai · GLM)"（10 请求）
+- **源**：`services/zcode.py`(789)
+- **目标**：`internal/providers/zcode/`
+- **要点**：Anthropic 兼容 + 客户端指纹头 + 官方 system 三段块 + 设备身份 + AESGCM；`ZcodeError(status/message/retry_after)`
+- **关联**：forwarder 分派 + `api_keys.go` 探测桩
+
+### T-03　OpenCode provider ⬜
+
+- **影响**：用户平台"OpenCode Zen 免费车道"（8 请求）
+- **源**：`services/opencode.py`(863)
+- **目标**：`internal/providers/opencode/`
+- **要点**：Basic(opencode:password) + session/prompt/poll 协议 + 流式；`OpenCodeError`
+- **注意**：之前 agent 留下过 `internal/providers/opencode/tools.go` 半成品（已删除），不要直接沿用
+
+### T-04　Cline provider ⬜
+
+- **影响**：用户平台"Cline / ClinePass"（13 请求）
+- **源**：`services/cline.py`(294)
+- **目标**：`internal/providers/cline/`
+- **要点**：`Bearer workos:<token>` + 客户端指纹头 + 免费通道强制 stream 再聚合；`ClineError`
+
+### T-05　本地 CLI 凭据导入 + 账号接入页 ⬜
+
+- **源**：`services/local_cli.py`(919)、`native_accounts.py`(1213, AES-256-GCM)、`account_hub.py`(327)、`account_quota.py`(938)、`account_routing.py`(268)
+- **路由**：`routers/accounts.py`(791)、`routers/cli_import.py`(372)
+- **现状**：`/api/accounts`、`/api/cli/*` 未注册，前端账号页 404
+- **要点**：从本机已装 CLI 的凭据文件扫描导入；加密存储兼容 EchoBird
+
+### T-06　WorkBuddy 接入后的回归 ✅（已完成，保留检查项）
+
+- `internal/providers/workbuddy/client.go`(481) 已实现并接入 forwarder
+- 回归项：真实 WorkBuddy 账号非流式/流式、工具调用聚合、reasoning_content 拼接
+
+---
+
+## P1 — 功能完整性
+
+### T-07　OAuth 登录流程 ⬜
+
+- **源**：`routers/oauth_flow.py`(148)、`routers/oauth_login.py`(218)、`services/oauth_providers.py`(667)
+- **复用**：`data/oauth_profiles.json`（数据驱动配置，原样可用）
+- **现状**：Go 已有 `browserauth`（PBKDF2 + HS256 JWT）、`accessauth`（虚拟 Key），但缺浏览器 OAuth 授权端点
+- **要点**：PKCE auth-code、device flow、loopback 回调；`oauth_probe_headers` 平台指纹头（也用于 `api_keys.go:375` 探测桩）
+
+### T-08　媒体端点 ⬜
+
+- **端点**：`/v1/embeddings`、`/v1/images/generations`、`/v1/audio/transcriptions`、`/v1/audio/speech`、`/v1/videos`
+- **现状**：`internal/routers/proxy.go:35` 返回 501
+- **源**：`forwarder.forward_embeddings/image/transcription/tts/video`（约 250 行）
+- **有利条件**：`internal/adapter` 已移植 `openai_image_to_gemini` / `openai_tts_to_gemini` / `video_request_to_gemini` 等转换函数，可直接用
+
+### T-09　多模型聚合 `/v1/multi/*` ⬜
+
+- **源**：`routers/proxy.py`(1411-1619, ~280 行)
+- **现状**：`proxy.go:57` 返回 501
+- **方案**：Go 原生并发 fan-out 多策略/模型再聚合，不引入 litellm
+
+### T-10　插件系统（阶段 5）⬜
+
+- **源**：`script_plugin_manager.py`(547)、`script_plugin_context.py`(210)、`script_plugin_permissions.py`(60)、`script_task_runner.py`(158)、`routers/script_plugins.py`(448)、`routers/plugins.py`(200)
+- **现状**：`internal/routers/scheduled_tasks.go:219` 手动触发只写"待移植"日志；启动时无调度循环
+- **决策点**：sidecar（保存量插件）/ HTTP 契约（新插件）/ Lua-WASM 嵌入 —— 见 HANDOFF P1-6
+- **关联**：`internal/scheduler` 已有 cron 解析 + 排程计算，缺的是"触发后执行"与启动时的后台循环
+
+### T-11　周边端点 ⬜
+
+| 端点 | Python 源 | 备注 |
+|---|---|---|
+| `/api/monitor` | `routers/monitor.py` | SSE 实时推流；forwarder 有 `_broadcast_start` 钩子 |
+| `/api/update` | `routers/app_update.py`(461) | git fetch/pull + npm build + 自重启（Go 版需改成 go build） |
+| `/api/cloud` | `routers/cloud_meta.py` | 云端元数据 |
+| `/api/providers/free-models` | `routers/free_models.py` | 免费模型池 |
+| `/api/providers/online` | `routers/online_providers.py` | 在线平台目录 |
+| `/api/providers/supported` / `hot-providers` | `routers/providers.py`(91-155) | **当前返回空数组**，前端"热门平台弹窗"会空（原项目 git `3b040c3` 修过此 bug） |
+| `/api/settings/repository*` | `routers/settings.py` | git 状态与更新 |
+
+### T-12　原生桌面窗口壳 ⬜（可选）
+
+- 当前：单 exe + 浏览器访问
+- 方案：Wails v2 / webview_go 包一层 WebView2，隐藏命令行窗口
+
+---
+
+## P2 — 打磨与清理
+
+| ID | 任务 | 文件位置 |
+|---|---|---|
+| T-13 | 统一 balancer 入口：骨架版 `PickKey`/`nextRotationIndex` 与 `full.go` 的完整实现并存，清理旧 TODO | `internal/balancer/balancer.go:57,73` |
+| T-14 | 补 `/supported`、`/hot-providers` 静态清单（前端弹窗为空） | `internal/routers/providers.go:96,105` |
+| T-15 | 探测接口补 Qoder/OpenCode/Cline 分支 | `internal/routers/api_keys.go:354,361,367,375` |
+| T-16 | models fetch/sync 的专用目录（WorkBuddy/OpenCode/Cline/ZCode） | `internal/routers/models_api.go:53` |
+| T-17 | 更新 `docs/MAPPING.md` 状态（部分阶段标记已过时，HANDOFF.md 为准） | `docs/MAPPING.md` |
+| T-18 | 移植运维脚本 `start.bat/sh`、`install.bat/sh`、Docker 构建 | 项目根 |
+| T-19 | 完整回归：用 Python 真实数据 + 各 provider 真实账号跑一遍 | 全部 |
+
+---
+
+## 代码内 TODO 索引（17 处）
+
+```
+main.go:4                         调度器/apiserver 启动恢复
+main.go:65                        accounts / oauth_* / cli_import / plugins 等路由注册
+internal/forward/forwarder.go:5   逆向 provider 注释（WorkBuddy 已接入，其余待做）
+internal/forward/forwarder.go:107 非标准协议的错误提示
+internal/balancer/balancer.go:57  failover 语义对齐
+internal/balancer/balancer.go:73  轮询下标偏移核对
+internal/routers/api_keys.go:331  probeKey 分支桩
+internal/routers/api_keys.go:354  Qoder list_models 探测
+internal/routers/api_keys.go:361  OpenCode health 探测
+internal/routers/api_keys.go:367  Cline health 探测
+internal/routers/api_keys.go:375  OAuth 指纹头
+internal/routers/providers.go:96  /supported 清单
+internal/routers/providers.go:101 /supported/{id}
+internal/routers/providers.go:105 /hot-providers
+internal/routers/proxy.go:35      媒体端点
+internal/routers/proxy.go:57      多模型聚合
+internal/routers/scheduled_tasks.go:2,219,226  插件执行引擎
+internal/routers/models_api.go:53 专用模型目录
+```
+
+---
+
+## 验收清单（整体"完成"的定义）
+
+- [ ] `go test ./...` 全绿（当前 151+88+8+互操作样本）
+- [ ] `go vet ./...` 干净
+- [ ] 用 Python 真实 `app.db` 启动，平台/key/日志数量一致，Fernet 密文互解
+- [ ] 4 个逆向 provider 用真实账号跑通非流式+流式
+- [ ] `/api/accounts`、`/api/cli/*` 前端页面可用
+- [ ] 插件定时任务能实际执行
+- [ ] 全部前端页面无 404（尤其热门平台弹窗）
+- [ ] 单 exe 在未装 Go/Python 的机器上可运行
