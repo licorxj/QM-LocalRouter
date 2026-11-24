@@ -1,0 +1,16 @@
+[
+  {
+    "name": "normal",
+    "args": [
+      "hdr.eyJzdWIiOiJjYmE1ZjlhZS1lN2E1LTQyYTAtYWNkNC1kYmM4YzQyN2M0ZmQiLCJ1c2VyX2lkIjoidS0xMjMiLCJleHAiOjE3OTk5OTk5OTl9.sig"
+    ],
+    "expected": "193fb19f-a25a-53ec-9393-004175944581"
+  },
+  {
+    "name": "fallback",
+    "args": [
+      "raw-token-string"
+    ],
+    "expected": "18ba3e86-1c65-5378-9ef1-44020507e078"
+  }
+]

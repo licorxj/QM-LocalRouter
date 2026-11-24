@@ -1,0 +1,16 @@
+[
+  {
+    "name": "normal",
+    "args": [
+      "193fb19f-a25a-53ec-9393-004175944581"
+    ],
+    "expected": "session_d109e3961e58b0899b6dd6de412c05f2"
+  },
+  {
+    "name": "empty",
+    "args": [
+      ""
+    ],
+    "expected": "session_0ea27e7f1d2ea4b87a857777e520c1d6"
+  }
+]

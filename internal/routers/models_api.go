@@ -20,6 +20,7 @@ import (
 	"github.com/licorxj/localrouter/internal/knownmodels"
 	"github.com/licorxj/localrouter/internal/models"
 	"github.com/licorxj/localrouter/internal/providers/qoder"
+	"github.com/licorxj/localrouter/internal/providers/zcode"
 )
 
 const modelTestConcurrency = 5
@@ -62,6 +63,26 @@ func fetchCatalog(provider *models.Provider, key *models.ApiKey) ([]map[string]a
 	}
 	if strings.HasPrefix(authType, "qoder") || strings.HasPrefix(profile, "qoder") {
 		return fetchQoderCatalog(provider, key)
+	}
+	// ZCode 静态目录（不请求上游）。
+	if authType == "zcode" || strings.HasPrefix(authType, "zcode-") ||
+		profile == "zcode" || strings.HasPrefix(profile, "zcode") {
+		out := make([]map[string]any, 0)
+		for _, m := range zcode.DefaultModels() {
+			mid := ""
+			if v, ok := m["model_id"].(string); ok {
+				mid = v
+			}
+			if mid == "" {
+				continue
+			}
+			item := gin.H{"model_id": mid}
+			for k, v := range knownFields(mid, m) {
+				item[k] = v
+			}
+			out = append(out, map[string]any(item))
+		}
+		return out, nil
 	}
 
 	client := &http.Client{Timeout: 15 * time.Second}

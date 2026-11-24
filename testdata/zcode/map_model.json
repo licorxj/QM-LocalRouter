@@ -1,0 +1,51 @@
+[
+  {
+    "name": "lower_glm",
+    "args": [
+      "glm-5.3"
+    ],
+    "expected": "GLM-5.3"
+  },
+  {
+    "name": "alias_fable",
+    "args": [
+      "fable"
+    ],
+    "expected": "GLM-5.3"
+  },
+  {
+    "name": "alias_opus",
+    "args": [
+      "claude-opus-5-5"
+    ],
+    "expected": "GLM-5.3"
+  },
+  {
+    "name": "alias_sonnet",
+    "args": [
+      "claude-sonnet-4-6"
+    ],
+    "expected": "GLM-5.3-Flash"
+  },
+  {
+    "name": "upper_glm",
+    "args": [
+      "GLM-5.3"
+    ],
+    "expected": "GLM-5.3"
+  },
+  {
+    "name": "unknown",
+    "args": [
+      "some-model"
+    ],
+    "expected": "some-model"
+  },
+  {
+    "name": "empty",
+    "args": [
+      ""
+    ],
+    "expected": "GLM-5.3"
+  }
+]

@@ -1,0 +1,259 @@
+[
+  {
+    "name": "minimal",
+    "args": [
+      {
+        "model": "GLM-5.3",
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "model": "GLM-5.3",
+      "stream": false,
+      "max_tokens": 4096,
+      "messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    }
+  },
+  {
+    "name": "system_and_tools",
+    "args": [
+      {
+        "model": "glm-5.3",
+        "max_tokens": 5000,
+        "temperature": 0.7,
+        "top_p": 0.9,
+        "reasoning_effort": "high",
+        "stop": [
+          "END"
+        ],
+        "messages": [
+          {
+            "role": "system",
+            "content": "be brief"
+          },
+          {
+            "role": "developer",
+            "content": "dev rule"
+          },
+          {
+            "role": "user",
+            "content": "weather?"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "description": "Get weather",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "tool_choice": "auto"
+      }
+    ],
+    "expected": {
+      "model": "glm-5.3",
+      "stream": false,
+      "output_config": {
+        "effort": "high"
+      },
+      "max_tokens": 5000,
+      "temperature": 0.7,
+      "top_p": 0.9,
+      "stop_sequences": [
+        "END"
+      ],
+      "system": [
+        {
+          "type": "text",
+          "text": "be brief"
+        },
+        {
+          "type": "text",
+          "text": "dev rule"
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "weather?"
+        }
+      ],
+      "tools": [
+        {
+          "name": "get_weather",
+          "description": "Get weather",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "tool_choice": {
+        "type": "auto"
+      }
+    }
+  },
+  {
+    "name": "tool_result",
+    "args": [
+      {
+        "model": "GLM-5.3",
+        "messages": [
+          {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+              {
+                "id": "tc-1",
+                "type": "function",
+                "function": {
+                  "name": "f",
+                  "arguments": "{\"a\":1}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "tc-1",
+            "content": "result"
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "model": "GLM-5.3",
+      "stream": false,
+      "max_tokens": 4096,
+      "messages": [
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "tc-1",
+              "name": "f",
+              "input": {
+                "a": 1
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "tc-1",
+              "content": "result"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "image_data",
+    "args": [
+      {
+        "model": "GLM-5.3",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "see"
+              },
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "data:image/png;base64,AAAA"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "model": "GLM-5.3",
+      "stream": false,
+      "max_tokens": 4096,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "see"
+            },
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "media_type": "image/png",
+                "data": "AAAA"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "thinking",
+    "args": [
+      {
+        "model": "GLM-5.3",
+        "thinking": {
+          "type": "adaptive"
+        },
+        "messages": [
+          {
+            "role": "user",
+            "content": "x"
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "model": "GLM-5.3",
+      "stream": false,
+      "max_tokens": 4096,
+      "thinking": {
+        "type": "adaptive"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "x"
+        }
+      ]
+    }
+  }
+]

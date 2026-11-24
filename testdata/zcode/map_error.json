@@ -1,0 +1,122 @@
+[
+  {
+    "name": "waf405",
+    "args": [
+      405,
+      null,
+      "unusual activity",
+      null
+    ],
+    "expected": {
+      "status": 502,
+      "message": "ZCode 上游 WAF 拦截（405/3012，令牌或指纹被风控）: unusual activity",
+      "code": "waf_blocked",
+      "retry_after": null
+    }
+  },
+  {
+    "name": "waf3012",
+    "args": [
+      200,
+      3012,
+      "blocked",
+      null
+    ],
+    "expected": {
+      "status": 502,
+      "message": "ZCode 上游 WAF 拦截（405/3012，令牌或指纹被风控）: blocked",
+      "code": "waf_blocked",
+      "retry_after": null
+    }
+  },
+  {
+    "name": "rate429",
+    "args": [
+      429,
+      null,
+      "slow down",
+      5
+    ],
+    "expected": {
+      "status": 429,
+      "message": "ZCode 上游限流/配额: slow down",
+      "code": "rate_limited",
+      "retry_after": 5
+    }
+  },
+  {
+    "name": "quota1005",
+    "args": [
+      200,
+      1005,
+      "exceed quota",
+      null
+    ],
+    "expected": {
+      "status": 429,
+      "message": "ZCode 上游配额不足（1005）: exceed quota",
+      "code": "quota",
+      "retry_after": null
+    }
+  },
+  {
+    "name": "quota1113",
+    "args": [
+      429,
+      1113,
+      "quota",
+      null
+    ],
+    "expected": {
+      "status": 429,
+      "message": "ZCode 上游限流/配额: quota",
+      "code": "quota",
+      "retry_after": null
+    }
+  },
+  {
+    "name": "captcha",
+    "args": [
+      200,
+      3007,
+      "verify",
+      null
+    ],
+    "expected": {
+      "status": 503,
+      "message": "ZCode 上游要求验证码（3007）: verify",
+      "code": "captcha_required",
+      "retry_after": null
+    }
+  },
+  {
+    "name": "server500",
+    "args": [
+      500,
+      null,
+      "boom",
+      null
+    ],
+    "expected": {
+      "status": 502,
+      "message": "ZCode 上游错误 HTTP 500: boom",
+      "code": "upstream_error",
+      "retry_after": null
+    }
+  },
+  {
+    "name": "other400",
+    "args": [
+      400,
+      null,
+      "bad",
+      null
+    ],
+    "expected": {
+      "status": 400,
+      "message": "ZCode 上游错误 HTTP 400: bad",
+      "code": "upstream_error",
+      "retry_after": null
+    }
+  }
+]

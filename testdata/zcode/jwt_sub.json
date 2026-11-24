@@ -1,0 +1,30 @@
+[
+  {
+    "name": "normal",
+    "args": [
+      "hdr.eyJzdWIiOiJjYmE1ZjlhZS1lN2E1LTQyYTAtYWNkNC1kYmM4YzQyN2M0ZmQiLCJ1c2VyX2lkIjoidS0xMjMiLCJleHAiOjE3OTk5OTk5OTl9.sig"
+    ],
+    "expected": "cba5f9ae-e7a5-42a0-acd4-dbc8c427c4fd"
+  },
+  {
+    "name": "no_sub",
+    "args": [
+      "hdr.eyJzdWIiOiIiLCJ1c2VyX2lkIjoidS0xMjMiLCJleHAiOjE3OTk5OTk5OTl9.sig"
+    ],
+    "expected": "u-123"
+  },
+  {
+    "name": "garbage",
+    "args": [
+      "not-a-jwt"
+    ],
+    "expected": ""
+  },
+  {
+    "name": "empty",
+    "args": [
+      ""
+    ],
+    "expected": ""
+  }
+]

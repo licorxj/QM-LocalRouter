@@ -1,0 +1,137 @@
+[
+  {
+    "name": "text",
+    "args": [
+      {
+        "id": "msg-1",
+        "content": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ],
+        "stop_reason": "end_turn",
+        "usage": {
+          "input_tokens": 3,
+          "output_tokens": 4
+        }
+      },
+      "GLM-5.3"
+    ],
+    "expected": {
+      "id": "msg-1",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "GLM-5.3",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "hello"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 3,
+        "completion_tokens": 4,
+        "total_tokens": 7
+      }
+    }
+  },
+  {
+    "name": "thinking",
+    "args": [
+      {
+        "id": "msg-2",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "reason"
+          },
+          {
+            "type": "text",
+            "text": "answer"
+          }
+        ],
+        "stop_reason": "max_tokens"
+      },
+      "GLM-5.3"
+    ],
+    "expected": {
+      "id": "msg-2",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "GLM-5.3",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "answer",
+            "reasoning_content": "reason"
+          },
+          "finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  {
+    "name": "tools",
+    "args": [
+      {
+        "id": "msg-3",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "tc-1",
+            "name": "f",
+            "input": {
+              "a": 1
+            }
+          }
+        ],
+        "stop_reason": "tool_use"
+      },
+      "GLM-5.3"
+    ],
+    "expected": {
+      "id": "msg-3",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "GLM-5.3",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "index": 0,
+                "id": "tc-1",
+                "type": "function",
+                "function": {
+                  "name": "f",
+                  "arguments": "{\"a\": 1}"
+                }
+              }
+            ]
+          },
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  }
+]

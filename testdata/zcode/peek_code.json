@@ -1,0 +1,37 @@
+[
+  {
+    "name": "waf",
+    "args": [
+      "{\"code\":3012,\"msg\":\"blocked\"}"
+    ],
+    "expected": 3012
+  },
+  {
+    "name": "nested",
+    "args": [
+      "{\"error\":{\"code\":1005}}"
+    ],
+    "expected": 1005
+  },
+  {
+    "name": "regex",
+    "args": [
+      "some text \"code\" : \"3007\" trailing"
+    ],
+    "expected": 3007
+  },
+  {
+    "name": "none",
+    "args": [
+      "{\"ok\":true}"
+    ],
+    "expected": null
+  },
+  {
+    "name": "bad",
+    "args": [
+      "not json"
+    ],
+    "expected": null
+  }
+]

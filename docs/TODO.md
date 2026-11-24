@@ -26,13 +26,20 @@
 - **黄金样本对照策略**：RSA-PKCS1v15 与 md5 签名含随机因子，无法逐字节对照；测试改为验证静态字段逐字节一致 + authorization 的 payload 段（AES info）一致 + 签名用实际字段重算自洽
 - **剩余验收**：真实账号跑一次非流式 + 流式，与 Python 版比对（需用户提供可用账号）
 
-### T-02　ZCode provider ⬜
+### T-02　ZCode provider ✅（代码完成，待真实账号端到端）
 
 - **影响**：用户平台"ZCode (z.ai · GLM)"（10 请求）
 - **源**：`services/zcode.py`(789)
-- **目标**：`internal/providers/zcode/`
-- **要点**：Anthropic 兼容 + 客户端指纹头 + 官方 system 三段块 + 设备身份 + AESGCM；`ZcodeError(status/message/retry_after)`
-- **关联**：forwarder 分派 + `api_keys.go` 探测桩
+- **目标**：`internal/providers/zcode/` ← **已实现**
+- **完成内容**：
+  - `identity.go`：JWT 解析（sub/exp）、设备身份（uuid5 DNS）、session_id、完整 3.16.3 darwin 指纹头、模型别名映射
+  - `request.go`：OpenAI→Anthropic 转换、官方 3 段 system 拼接（system_blocks.go 由脚本从 Python 生成，7KB 逐字节一致）、cache_control、metadata.user_id、thinking 重映射
+  - `response.go`：业务码错误映射（3012 WAF / 3007 验证码 / 1005、1113、1308~1321 配额）、Anthropic SSE→OpenAI chunk、非流式 message→completion
+  - `client.go`：ChatCompletion（SSE 聚合）、StreamChunks、静态模型目录、上游错误处理
+  - 黄金样本：`testdata/zcode/*.json` 共 55 例，录制脚本 `scripts/record_zcode_golden.py` + `scripts/gen_zcode_system_go.py`；`golden_test.go` 全绿
+  - 接入：forwarder 非流式/流式分派（含 ZcodeError→error JSON）、api_keys 探测桩（本地 JWT 结构+过期校验）、models_api 静态目录
+- **关键事实**（真实 app.db 验证）：`auth_type=zcode`、`oauth_profile=zcode`，key_value 解密后=JWT（对话凭据），oauth_refresh=refresh token（不用）；ZCode 无目录 API，静态 2 模型；temperature 默认 0.7、流式 timeout=max(strategy,600)
+- **剩余验收**：真实 JWT 跑通非流式 + 流式，确认指纹头不被 WAF 拦截
 
 ### T-03　OpenCode provider ⬜
 

@@ -31,6 +31,7 @@ import (
 	"github.com/licorxj/localrouter/internal/settings"
 	"github.com/licorxj/localrouter/internal/providers/qoder"
 	"github.com/licorxj/localrouter/internal/providers/workbuddy"
+	"github.com/licorxj/localrouter/internal/providers/zcode"
 )
 
 // 进程级共享连接池（对应 Python ssl_relax 的 get_client 复用）。
@@ -149,6 +150,21 @@ func ForwardOnce(ctx context.Context, db *gorm.DB, provider *models.Provider, mo
 		}
 		return &UpstreamResult{StatusCode: status, Body: content, Completion: completion}, nil
 	}
+	if isZCode(provider, key) {
+		timeout := strategyTimeout
+		if timeout <= 0 { timeout = 600 }
+		temperature, effort := zcodeParams(body)
+		result, err := zcode.ChatCompletion(ctx, plainKey, model.ModelID, body, temperature, effort, time.Duration(timeout)*time.Second)
+		if err != nil {
+			if ze, ok := err.(*zcode.ZcodeError); ok {
+				return zcodeErrorResult(ze), nil
+			}
+			return nil, err
+		}
+		result["model"] = model.ModelID
+		b, _ := json.Marshal(result)
+		return &UpstreamResult{StatusCode: 200, Body: b, Completion: result}, nil
+	}
 	req, err := buildRequest(ctx, provider, model, plainKey, body, false, strategyTimeout)
 	if err != nil {
 		return nil, err
@@ -227,6 +243,32 @@ func ForwardStream(ctx context.Context, dst io.Writer, provider *models.Provider
 			}
 			b, _ := json.Marshal(obj)
 			writeSSE(dst, flusher, string(b))
+		}
+		writeSSE(dst, flusher, "[DONE]")
+		return prompt, completion, nil
+	}
+	if isZCode(provider, key) {
+		timeout := strategyTimeout
+		if timeout < 600 { timeout = 600 }
+		temperature, effort := zcodeParams(body)
+		flusher, _ := dst.(http.Flusher)
+		prompt, completion := 0, 0
+		err := zcode.StreamChunks(ctx, plainKey, model.ModelID, body, temperature, effort,
+			time.Duration(timeout)*time.Second, func(chunk adapter.M) error {
+				chunk["model"] = model.ModelID
+				if u := asM(chunk["usage"]); u != nil {
+					if v := num(u["prompt_tokens"]); v > 0 { prompt = v }
+					if v := num(u["completion_tokens"]); v > 0 { completion = v }
+				}
+				b, _ := json.Marshal(chunk)
+				writeSSE(dst, flusher, string(b))
+				return nil
+			})
+		if err != nil {
+			if ze, ok := err.(*zcode.ZcodeError); ok {
+				writeSSE(dst, flusher, string(zcodeErrorBytes(ze)))
+			}
+			return prompt, completion, err
 		}
 		writeSSE(dst, flusher, "[DONE]")
 		return prompt, completion, nil
@@ -575,4 +617,52 @@ func qoderCredential(key *models.ApiKey, plainKey string) adapter.M {
 		cred["access_token"] = plainKey
 	}
 	return cred
+}
+
+// isZCode 判断 provider/key 是否为 ZCode 原生账号。
+func isZCode(provider *models.Provider, key *models.ApiKey) bool {
+	if key == nil { return false }
+	auth := strings.ToLower(provider.AuthType)
+	profile := strings.ToLower(key.OAuthProfile)
+	return auth == "zcode" || strings.HasPrefix(auth, "zcode-") ||
+		profile == "zcode" || strings.HasPrefix(profile, "zcode")
+}
+
+// zcodeParams 取 temperature（默认 0.7）与 reasoning_effort。
+func zcodeParams(body adapter.M) (*float64, string) {
+	var temperature *float64
+	if v, ok := body["temperature"].(float64); ok {
+		temperature = &v
+	} else {
+		d := 0.7
+		temperature = &d
+	}
+	effort, _ := body["reasoning_effort"].(string)
+	if effort == "" {
+		if r, ok := body["reasoning"].(adapter.M); ok {
+			effort, _ = r["effort"].(string)
+		}
+	}
+	return temperature, effort
+}
+
+// zcodeErrorBytes 把 ZcodeError 转成 OpenAI 风格 error JSON（对应 Python _forward_zcode）。
+func zcodeErrorBytes(e *zcode.ZcodeError) []byte {
+	payload := adapter.M{"error": adapter.M{
+		"message": e.Message, "type": e.Code, "code": e.Code,
+	}}
+	if e.RetryAfter != nil {
+		payload["retry_after"] = *e.RetryAfter
+	}
+	b, _ := json.Marshal(payload)
+	return b
+}
+
+func zcodeErrorResult(e *zcode.ZcodeError) *UpstreamResult {
+	status := e.Status
+	if status <= 0 { status = 502 }
+	b := zcodeErrorBytes(e)
+	var completion adapter.M
+	_ = json.Unmarshal(b, &completion)
+	return &UpstreamResult{StatusCode: status, Body: b, Completion: completion}
 }

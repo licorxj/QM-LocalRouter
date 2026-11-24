@@ -1,0 +1,23 @@
+[
+  {
+    "name": "normal",
+    "args": [
+      "hdr.eyJzdWIiOiJjYmE1ZjlhZS1lN2E1LTQyYTAtYWNkNC1kYmM4YzQyN2M0ZmQiLCJ1c2VyX2lkIjoidS0xMjMiLCJleHAiOjE3OTk5OTk5OTl9.sig"
+    ],
+    "expected": 1799999999
+  },
+  {
+    "name": "no_exp",
+    "args": [
+      "hdr.eyJzdWIiOiJ4In0.sig"
+    ],
+    "expected": 0
+  },
+  {
+    "name": "garbage",
+    "args": [
+      "nope"
+    ],
+    "expected": 0
+  }
+]

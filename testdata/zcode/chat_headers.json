@@ -1,0 +1,72 @@
+[
+  {
+    "name": "defaults",
+    "args": [
+      "hdr.eyJzdWIiOiJjYmE1ZjlhZS1lN2E1LTQyYTAtYWNkNC1kYmM4YzQyN2M0ZmQiLCJ1c2VyX2lkIjoidS0xMjMiLCJleHAiOjE3OTk5OTk5OTl9.sig",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "expected": {
+      "content-type": "application/json",
+      "Authorization": "Bearer hdr.eyJzdWIiOiJjYmE1ZjlhZS1lN2E1LTQyYTAtYWNkNC1kYmM4YzQyN2M0ZmQiLCJ1c2VyX2lkIjoidS0xMjMiLCJleHAiOjE3OTk5OTk5OTl9.sig",
+      "anthropic-beta": "mid-conversation-system-2026-04-07",
+      "anthropic-version": "2023-06-01",
+      "HTTP-Referer": "https://zcode.z.ai",
+      "User-Agent": "ZCode/3.16.3 ai-sdk/provider-utils/4.0.27 runtime/node.js/24",
+      "x-api-key": "hdr.eyJzdWIiOiJjYmE1ZjlhZS1lN2E1LTQyYTAtYWNkNC1kYmM4YzQyN2M0ZmQiLCJ1c2VyX2lkIjoidS0xMjMiLCJleHAiOjE3OTk5OTk5OTl9.sig",
+      "X-ZCode-App-Version": "3.16.3",
+      "X-Title": "Z Code@electron",
+      "X-ZCode-Agent": "glm",
+      "X-Platform": "darwin-x64",
+      "X-Release-Channel": "production",
+      "X-Client-Language": "en-US",
+      "X-Client-Timezone": "Europe/Bucharest",
+      "X-Os-Category": "macos",
+      "X-Os-Version": "21.6.0",
+      "x-query-id": "00000000-0000-0000-0000-000000000001",
+      "x-session-id": "session_d109e3961e58b0899b6dd6de412c05f2",
+      "x-request-id": "00000000-0000-0000-0000-000000000002",
+      "x-zcode-query-source": "main_turn",
+      "x-zcode-session-type": "main",
+      "x-zcode-trace-id": "00000000-0000-0000-0000-000000000003",
+      "Connection": "close"
+    }
+  },
+  {
+    "name": "explicit",
+    "args": [
+      "hdr.eyJzdWIiOiJjYmE1ZjlhZS1lN2E1LTQyYTAtYWNkNC1kYmM4YzQyN2M0ZmQiLCJ1c2VyX2lkIjoidS0xMjMiLCJleHAiOjE3OTk5OTk5OTl9.sig",
+      "dev-mid-1",
+      "q-1",
+      "t-1",
+      "r-1"
+    ],
+    "expected": {
+      "content-type": "application/json",
+      "Authorization": "Bearer hdr.eyJzdWIiOiJjYmE1ZjlhZS1lN2E1LTQyYTAtYWNkNC1kYmM4YzQyN2M0ZmQiLCJ1c2VyX2lkIjoidS0xMjMiLCJleHAiOjE3OTk5OTk5OTl9.sig",
+      "anthropic-beta": "mid-conversation-system-2026-04-07",
+      "anthropic-version": "2023-06-01",
+      "HTTP-Referer": "https://zcode.z.ai",
+      "User-Agent": "ZCode/3.16.3 ai-sdk/provider-utils/4.0.27 runtime/node.js/24",
+      "x-api-key": "hdr.eyJzdWIiOiJjYmE1ZjlhZS1lN2E1LTQyYTAtYWNkNC1kYmM4YzQyN2M0ZmQiLCJ1c2VyX2lkIjoidS0xMjMiLCJleHAiOjE3OTk5OTk5OTl9.sig",
+      "X-ZCode-App-Version": "3.16.3",
+      "X-Title": "Z Code@electron",
+      "X-ZCode-Agent": "glm",
+      "X-Platform": "darwin-x64",
+      "X-Release-Channel": "production",
+      "X-Client-Language": "en-US",
+      "X-Client-Timezone": "Europe/Bucharest",
+      "X-Os-Category": "macos",
+      "X-Os-Version": "21.6.0",
+      "x-query-id": "q-1",
+      "x-session-id": "session_5900ef6f9d8743efc6268eb56414405d",
+      "x-request-id": "r-1",
+      "x-zcode-query-source": "main_turn",
+      "x-zcode-session-type": "main",
+      "x-zcode-trace-id": "t-1",
+      "Connection": "close"
+    }
+  }
+]

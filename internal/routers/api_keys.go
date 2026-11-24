@@ -18,6 +18,7 @@ import (
 	"github.com/licorxj/localrouter/internal/keyhealth"
 	"github.com/licorxj/localrouter/internal/models"
 	"github.com/licorxj/localrouter/internal/providers/qoder"
+	"github.com/licorxj/localrouter/internal/providers/zcode"
 	"github.com/licorxj/localrouter/internal/types"
 )
 
@@ -399,6 +400,19 @@ func probeKey(db *gorm.DB, provider *models.Provider, key *models.ApiKey) gin.H 
 			return res(false, truncateStr(err.Error(), 200), kind, status)
 		}
 		return res(true, fmt.Sprintf("Key is valid（%d 个模型）", len(models)), "", 0)
+	}
+
+	// ---- ZCode（zcode.z.ai · 静态目录，本地 JWT 校验不消耗配额）----
+	if provider.AuthType == "zcode" || strings.HasPrefix(provider.AuthType, "zcode-") ||
+		key.OAuthProfile == "zcode" || strings.HasPrefix(key.OAuthProfile, "zcode") {
+		if err := zcode.ValidateJWT(realKey); err != nil {
+			status := 401
+			if ze, ok := err.(*zcode.ZcodeError); ok && ze.Status > 0 {
+				status = ze.Status
+			}
+			return res(false, err.Error(), keyhealth.KindAuth, status)
+		}
+		return res(true, "Key is valid（2 个静态模型）", "", 0)
 	}
 
 	// ---- OpenCode 本地服务 ----

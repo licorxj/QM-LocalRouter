@@ -44,7 +44,7 @@
 | 2b | 协议转换层 Go 移植 + 151/151 对照测试 | ✅ 完成 |
 | 2c | 转发核心 + proxy 全端点（端到端验证） | ✅ 完成 |
 | 2d | 负载均衡完整语义（规则/key 策略、冷却、阈值、轮询） | ✅ 完成 |
-| 3 | 逆向 provider（WorkBuddy / Qoder / ZCode / OpenCode / Cline / 本地CLI） | 🟡 **部分完成**：WorkBuddy + Qoder/QoderCN（代码完成，待真实账号端到端）|
+| 3 | 逆向 provider（WorkBuddy / Qoder / ZCode / OpenCode / Cline / 本地CLI） | 🟡 **部分完成**：WorkBuddy + Qoder/QoderCN + ZCode（代码完成，待真实账号端到端）|
 | 4 | 调度器 / 服务管理 / 开机自启 / 周边端点 | 🟡 部分完成 |
 | 5 | 插件系统重设计 | ❌ 未开始 |
 | 6 | 桌面壳 / 最终打包 | 🟡 单 exe 完成，原生窗口壳未做 |
@@ -70,6 +70,7 @@
 | cron 解析 | `internal/scheduler` | 8 条黄金样本对照全绿 |
 | **WorkBuddy provider** | `internal/providers/workbuddy`（481 行） | 完整移植并接入（用户主力账号，近 30 天 1000+ 请求） |
 | **Qoder/QoderCN provider** | `internal/providers/qoder`（codec/protocol/client ~1000 行） | 编解码黄金样本 51 例全绿；真实数据字段已核对；forwarder/probe/catalog 三处已接入；待真实账号端到端 |
+| **ZCode provider** | `internal/providers/zcode`（identity/request/response/client + 7KB system） | 协议黄金样本 55 例全绿（含官方 system 逐字节）；真实数据字段已核对；三处接入完成；待真实 JWT 端到端 |
 | 前端托管 | `internal/routers/spa.go` + `embed.go` | 移走磁盘前端后单 exe 仍能服务首页/JS |
 | 开机自启 | `internal/system` | Windows VBS 脚本 |
 
@@ -113,6 +114,7 @@ Y:\localrouter-go\
 ├── frontend\dist\               前端产物（5.3MB，必须入库，go:embed 依赖）
 ├── testdata\protocol\           26 个 JSON，151 个协议黄金样本（必须入库）
 ├── testdata\qoder\              9 个 JSON，51 个 Qoder 编解码黄金样本（必须入库）
+├── testdata\zcode\              17 个 JSON，55 个 ZCode 协议黄金样本（含 7KB 官方 system，必须入库）
 ├── internal\
 │   ├── config\                  配置（.env + LOCALROUTER_DATA_DIR）
 │   ├── types\                   LocalTime（Python DATETIME 兼容）
@@ -132,6 +134,7 @@ Y:\localrouter-go\
 │   ├── forward\                  转发核心（3 协议 + 流式 + 策略路由）
 │   ├── providers\workbuddy\      WorkBuddy 原生账号客户端
 │   ├── providers\qoder\          ★ Qoder/QoderCN 原生账号（codec/protocol/client + golden_test）
+│   ├── providers\zcode\          ★ ZCode 原生账号（identity/request/response/client + system_blocks.go + golden_test）
 │   ├── accessauth\               入站鉴权 + 端点分组
 │   ├── browserauth\              PBKDF2 + 手写 HS256 JWT
 │   ├── middleware\               动态 CORS
@@ -171,7 +174,7 @@ Y:\localrouter-go\
 | Provider | Python 源文件 | 行数 | 目标 Go 包 | 关键点 |
 |---|---|---|---|---|
 | ~~Qoder / QoderCN~~ ✅ | `services/qoder_proxy.py` + `qoder_quota.py` | 589 + 302 | `internal/providers/qoder/` | **已完成**：自定义 Base64 + AES-CBC + RSA 封装 + 签名，51 例黄金样本全绿；三处接入已完成。待真实账号端到端 |
-| ZCode | `services/zcode.py` | 789 | `internal/providers/zcode/` | Anthropic 兼容 + 客户端指纹头 + 官方 system 三段块 + AESGCM |
+| ~~ZCode~~ ✅ | `services/zcode.py` | 789 | `internal/providers/zcode/` | **已完成**：指纹头 + 官方 system 三段块 + SSE 翻译 + 错误分类，55 例黄金样本全绿，三处接入完成。待真实 JWT 端到端 |
 | OpenCode | `services/opencode.py` | 863 | `internal/providers/opencode/` | Basic 认证 + session/prompt/poll 协议 |
 | Cline | `services/cline.py` | 294 | `internal/providers/cline/` | `Bearer workos:` + 客户端指纹头 |
 

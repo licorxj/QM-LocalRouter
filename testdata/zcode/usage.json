@@ -1,0 +1,19 @@
+[
+  {
+    "name": "normal",
+    "args": [
+      {
+        "input_tokens": 10,
+        "output_tokens": 20
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "missing",
+    "args": [
+      {}
+    ],
+    "expected": null
+  }
+]
