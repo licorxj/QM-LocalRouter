@@ -19,6 +19,7 @@ import (
 	"github.com/licorxj/localrouter/internal/crypto"
 	"github.com/licorxj/localrouter/internal/knownmodels"
 	"github.com/licorxj/localrouter/internal/models"
+	"github.com/licorxj/localrouter/internal/providers/cline"
 	"github.com/licorxj/localrouter/internal/providers/opencode"
 	"github.com/licorxj/localrouter/internal/providers/qoder"
 	"github.com/licorxj/localrouter/internal/providers/zcode"
@@ -80,6 +81,34 @@ func fetchCatalog(provider *models.Provider, key *models.ApiKey) ([]map[string]a
 		}
 		out := make([]map[string]any, 0, len(models))
 		for _, m := range models {
+			mid, _ := m["id"].(string)
+			if mid == "" {
+				continue
+			}
+			item := gin.H{"model_id": mid}
+			for k, v := range knownFields(mid, m) {
+				item[k] = v
+			}
+			out = append(out, map[string]any(item))
+		}
+		return out, nil
+	}
+
+	// Cline 官方 /models + recommended-models 目录（只保留免费模型）。
+	if authType == "cline" || strings.HasPrefix(authType, "cline-") || profile == "cline" {
+		token := ""
+		if key != nil && key.KeyValue != "" {
+			token, _ = crypto.DecryptValue(key.KeyValue)
+		}
+		client := cline.NewClient(provider.BaseURL, token, 20*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		items, e := client.ListModels(ctx)
+		if e != nil {
+			return nil, e
+		}
+		out := make([]map[string]any, 0, len(items))
+		for _, m := range items {
 			mid, _ := m["id"].(string)
 			if mid == "" {
 				continue

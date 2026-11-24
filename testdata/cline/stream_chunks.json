@@ -1,0 +1,58 @@
+[
+  {
+    "name": "basic",
+    "args": [
+      [
+        "data: {\"id\": \"c1\", \"choices\": [{\"delta\": {\"content\": \"hi\"}}]}",
+        "data: [DONE]"
+      ],
+      "gpt-5"
+    ],
+    "expected": [
+      {
+        "id": "c1",
+        "choices": [
+          {
+            "delta": {
+              "content": "hi"
+            }
+          }
+        ],
+        "model": "gpt-5"
+      }
+    ]
+  },
+  {
+    "name": "wrapped",
+    "args": [
+      [
+        "data: {\"data\": {\"choices\": [{\"delta\": {\"content\": \"a\"}}]}}",
+        "data: broken",
+        "data: {\"choices\": [{\"delta\": {\"reasoning\": \"r\"}}]}"
+      ],
+      "gpt-5"
+    ],
+    "expected": [
+      {
+        "choices": [
+          {
+            "delta": {
+              "content": "a"
+            }
+          }
+        ],
+        "model": "gpt-5"
+      },
+      {
+        "choices": [
+          {
+            "delta": {
+              "reasoning": "r"
+            }
+          }
+        ],
+        "model": "gpt-5"
+      }
+    ]
+  }
+]

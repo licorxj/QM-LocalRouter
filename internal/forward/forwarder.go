@@ -28,11 +28,12 @@ import (
 	"github.com/licorxj/localrouter/internal/crypto"
 	"github.com/licorxj/localrouter/internal/keyhealth"
 	"github.com/licorxj/localrouter/internal/models"
-	"github.com/licorxj/localrouter/internal/settings"
+	"github.com/licorxj/localrouter/internal/providers/cline"
 	"github.com/licorxj/localrouter/internal/providers/opencode"
 	"github.com/licorxj/localrouter/internal/providers/qoder"
 	"github.com/licorxj/localrouter/internal/providers/workbuddy"
 	"github.com/licorxj/localrouter/internal/providers/zcode"
+	"github.com/licorxj/localrouter/internal/settings"
 )
 
 // 进程级共享连接池（对应 Python ssl_relax 的 get_client 复用）。
@@ -43,9 +44,9 @@ var upstream = &http.Client{
 			Timeout: 15 * time.Second, KeepAlive: 30 * time.Second,
 		}).DialContext,
 		MaxIdleConns: 100, MaxIdleConnsPerHost: 16,
-		IdleConnTimeout: 90 * time.Second,
+		IdleConnTimeout:   90 * time.Second,
 		ForceAttemptHTTP2: true,
-		TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12},
+		TLSClientConfig:   &tls.Config{MinVersion: tls.VersionTLS12},
 	},
 }
 
@@ -133,7 +134,9 @@ func ForwardOnce(ctx context.Context, db *gorm.DB, provider *models.Provider, mo
 		cred := wbCredential(key, plainKey)
 		region := workbuddy.ResolveRegion(cred, provider.BaseURL)
 		result, err := workbuddy.ChatCompletion(ctx, region, cred, model.ModelID, body)
-		if err != nil { return nil, err }
+		if err != nil {
+			return nil, err
+		}
 		result["model"] = model.ModelID
 		b, _ := json.Marshal(result)
 		return &UpstreamResult{StatusCode: 200, Body: b, Completion: result}, nil
@@ -142,7 +145,9 @@ func ForwardOnce(ctx context.Context, db *gorm.DB, provider *models.Provider, mo
 		cred := qoderCredential(key, plainKey)
 		platform := qoderPlatform(provider, key)
 		status, ctype, content, err := qoder.CallModel(ctx, cred, platform, model.ModelID, body, time.Duration(strategyTimeout)*time.Second)
-		if err != nil { return nil, err }
+		if err != nil {
+			return nil, err
+		}
 		// Qoder 非流式返回 OpenAI JSON（信封已解包）。
 		_ = ctype
 		var completion adapter.M
@@ -153,7 +158,9 @@ func ForwardOnce(ctx context.Context, db *gorm.DB, provider *models.Provider, mo
 	}
 	if isZCode(provider, key) {
 		timeout := strategyTimeout
-		if timeout <= 0 { timeout = 600 }
+		if timeout <= 0 {
+			timeout = 600
+		}
 		temperature, effort := zcodeParams(body)
 		result, err := zcode.ChatCompletion(ctx, plainKey, model.ModelID, body, temperature, effort, time.Duration(timeout)*time.Second)
 		if err != nil {
@@ -171,6 +178,18 @@ func ForwardOnce(ctx context.Context, db *gorm.DB, provider *models.Provider, mo
 		if err != nil {
 			if oe, ok := err.(*opencode.OpenCodeError); ok {
 				return openCodeErrorResult(oe), nil
+			}
+			return nil, err
+		}
+		result["model"] = model.ModelID
+		b, _ := json.Marshal(result)
+		return &UpstreamResult{StatusCode: 200, Body: b, Completion: result}, nil
+	}
+	if isCline(provider, key) {
+		result, err := callCline(ctx, provider, plainKey, model.ModelID, body)
+		if err != nil {
+			if ce, ok := err.(*cline.ClineError); ok {
+				return clineErrorResult(ce), nil
 			}
 			return nil, err
 		}
@@ -219,14 +238,20 @@ func ForwardStream(ctx context.Context, dst io.Writer, provider *models.Provider
 		completionID := "chatcmpl-" + randHex(12)
 		err := workbuddy.StreamChunks(ctx, region, cred, model.ModelID, body, "", func(chunk adapter.M) error {
 			if u := asM(chunk["usage"]); u != nil {
-				if v := num(u["prompt_tokens"]); v > 0 { prompt = v }
-				if v := num(u["completion_tokens"]); v > 0 { completion = v }
+				if v := num(u["prompt_tokens"]); v > 0 {
+					prompt = v
+				}
+				if v := num(u["completion_tokens"]); v > 0 {
+					completion = v
+				}
 			}
 			b, _ := json.Marshal(chunk)
 			writeSSE(dst, nil, string(b))
 			return nil
 		})
-		if err == nil { writeSSE(dst, nil, "[DONE]") }
+		if err == nil {
+			writeSSE(dst, nil, "[DONE]")
+		}
 		_ = completionID
 		return prompt, completion, err
 	}
@@ -234,12 +259,16 @@ func ForwardStream(ctx context.Context, dst io.Writer, provider *models.Provider
 		cred := qoderCredential(key, plainKey)
 		platform := qoderPlatform(provider, key)
 		_, _, content, err := qoder.CallModel(ctx, cred, platform, model.ModelID, body, time.Duration(strategyTimeout)*time.Second)
-		if err != nil { return 0, 0, err }
+		if err != nil {
+			return 0, 0, err
+		}
 		flusher, _ := dst.(http.Flusher)
 		prompt, completion := 0, 0
 		for _, line := range strings.Split(string(content), "\n") {
 			raw := strings.TrimSpace(line)
-			if raw == "" { continue }
+			if raw == "" {
+				continue
+			}
 			payload := raw
 			if strings.HasPrefix(raw, "data:") {
 				payload = strings.TrimSpace(strings.TrimPrefix(raw, "data:"))
@@ -249,10 +278,16 @@ func ForwardStream(ctx context.Context, dst io.Writer, provider *models.Provider
 				continue
 			}
 			var obj adapter.M
-			if json.Unmarshal([]byte(payload), &obj) != nil { continue }
+			if json.Unmarshal([]byte(payload), &obj) != nil {
+				continue
+			}
 			if u := asM(obj["usage"]); u != nil {
-				if v := num(u["prompt_tokens"]); v > 0 { prompt = v }
-				if v := num(u["completion_tokens"]); v > 0 { completion = v }
+				if v := num(u["prompt_tokens"]); v > 0 {
+					prompt = v
+				}
+				if v := num(u["completion_tokens"]); v > 0 {
+					completion = v
+				}
 			}
 			b, _ := json.Marshal(obj)
 			writeSSE(dst, flusher, string(b))
@@ -262,7 +297,9 @@ func ForwardStream(ctx context.Context, dst io.Writer, provider *models.Provider
 	}
 	if isZCode(provider, key) {
 		timeout := strategyTimeout
-		if timeout < 600 { timeout = 600 }
+		if timeout < 600 {
+			timeout = 600
+		}
 		temperature, effort := zcodeParams(body)
 		flusher, _ := dst.(http.Flusher)
 		prompt, completion := 0, 0
@@ -270,8 +307,12 @@ func ForwardStream(ctx context.Context, dst io.Writer, provider *models.Provider
 			time.Duration(timeout)*time.Second, func(chunk adapter.M) error {
 				chunk["model"] = model.ModelID
 				if u := asM(chunk["usage"]); u != nil {
-					if v := num(u["prompt_tokens"]); v > 0 { prompt = v }
-					if v := num(u["completion_tokens"]); v > 0 { completion = v }
+					if v := num(u["prompt_tokens"]); v > 0 {
+						prompt = v
+					}
+					if v := num(u["completion_tokens"]); v > 0 {
+						completion = v
+					}
 				}
 				b, _ := json.Marshal(chunk)
 				writeSSE(dst, flusher, string(b))
@@ -292,8 +333,12 @@ func ForwardStream(ctx context.Context, dst io.Writer, provider *models.Provider
 		err := callOpenCodeStream(ctx, provider, plainKey, model.ModelID, body, func(chunk adapter.M) error {
 			chunk["model"] = model.ModelID
 			if u := asM(chunk["usage"]); u != nil {
-				if v := num(u["prompt_tokens"]); v > 0 { prompt = v }
-				if v := num(u["completion_tokens"]); v > 0 { completion = v }
+				if v := num(u["prompt_tokens"]); v > 0 {
+					prompt = v
+				}
+				if v := num(u["completion_tokens"]); v > 0 {
+					completion = v
+				}
 			}
 			b, _ := json.Marshal(chunk)
 			writeSSE(dst, flusher, string(b))
@@ -302,6 +347,33 @@ func ForwardStream(ctx context.Context, dst io.Writer, provider *models.Provider
 		if err != nil {
 			if oe, ok := err.(*opencode.OpenCodeError); ok {
 				b, _ := json.Marshal(adapter.M{"error": adapter.M{"message": oe.Message, "type": oe.Code, "code": oe.Code}})
+				writeSSE(dst, flusher, string(b))
+			}
+			return prompt, completion, err
+		}
+		writeSSE(dst, flusher, "[DONE]")
+		return prompt, completion, nil
+	}
+	if isCline(provider, key) {
+		flusher, _ := dst.(http.Flusher)
+		prompt, completion := 0, 0
+		err := callClineStream(ctx, provider, plainKey, model.ModelID, body, func(chunk adapter.M) error {
+			chunk["model"] = model.ModelID
+			if u := asM(chunk["usage"]); u != nil {
+				if v := num(u["prompt_tokens"]); v > 0 {
+					prompt = v
+				}
+				if v := num(u["completion_tokens"]); v > 0 {
+					completion = v
+				}
+			}
+			b, _ := json.Marshal(chunk)
+			writeSSE(dst, flusher, string(b))
+			return nil
+		})
+		if err != nil {
+			if ce, ok := err.(*cline.ClineError); ok {
+				b, _ := clineErrorBytesJSON(ce)
 				writeSSE(dst, flusher, string(b))
 			}
 			return prompt, completion, err
@@ -550,31 +622,51 @@ func cloneM(m adapter.M) adapter.M {
 	return out
 }
 func asM(v any) adapter.M {
-	if m, ok := v.(adapter.M); ok { return m }
-	if m, ok := v.(map[string]any); ok { return m }
+	if m, ok := v.(adapter.M); ok {
+		return m
+	}
+	if m, ok := v.(map[string]any); ok {
+		return m
+	}
 	return nil
 }
 func asStr(v any) string { s, _ := v.(string); return s }
-func asBool(v any) bool { b, _ := v.(bool); return b }
+func asBool(v any) bool  { b, _ := v.(bool); return b }
 func num(v any) int {
 	switch n := v.(type) {
-	case float64: return int(n)
-	case int: return n
+	case float64:
+		return int(n)
+	case int:
+		return n
 	}
 	return 0
 }
-func errString(err error) string { if err != nil { return err.Error() }; return "" }
-func truncate(s string, n int) string { if len(s) > n { return s[:n] }; return s }
+func errString(err error) string {
+	if err != nil {
+		return err.Error()
+	}
+	return ""
+}
+func truncate(s string, n int) string {
+	if len(s) > n {
+		return s[:n]
+	}
+	return s
+}
 func randHex(n int) string {
 	const chars = "0123456789abcdef"
 	b := make([]byte, n)
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
-	for i := range b { b[i] = chars[r.Intn(len(chars))] }
+	for i := range b {
+		b[i] = chars[r.Intn(len(chars))]
+	}
 	return string(b)
 }
 func writeSSE(dst io.Writer, flusher http.Flusher, data string) {
 	io.WriteString(dst, "data: "+data+"\n\n")
-	if flusher != nil { flusher.Flush() }
+	if flusher != nil {
+		flusher.Flush()
+	}
 }
 func writeLog(db *gorm.DB, providerID, keyID int, model, reqBody string, isStream bool, status int, errMsg string, prompt, completion int) {
 	statusPtr := &status
@@ -584,7 +676,9 @@ func writeLog(db *gorm.DB, providerID, keyID int, model, reqBody string, isStrea
 		IsStream: isStream, PromptTokens: prompt, CompletionTokens: completion,
 		TotalTokens: prompt + completion,
 	}
-	if errMsg != "" { entry.ErrorMessage = &errMsg }
+	if errMsg != "" {
+		entry.ErrorMessage = &errMsg
+	}
 	go func() { _ = db.Create(&entry).Error }()
 }
 func apiError(c *gin.Context, code int, detail string) {
@@ -593,7 +687,9 @@ func apiError(c *gin.Context, code int, detail string) {
 
 // isWorkBuddy 判断 provider/key 是否为 WorkBuddy/CodeBuddy 原生账号。
 func isWorkBuddy(provider *models.Provider, key *models.ApiKey) bool {
-	if key == nil { return false }
+	if key == nil {
+		return false
+	}
 	auth := strings.ToLower(provider.AuthType)
 	profile := strings.ToLower(key.OAuthProfile)
 	return strings.HasPrefix(auth, "workbuddy") || strings.HasPrefix(profile, "workbuddy")
@@ -605,7 +701,9 @@ func wbCredential(key *models.ApiKey, plainKey string) adapter.M {
 	if key.OAuthRefresh != "" {
 		if blob, err := crypto.DecryptValue(key.OAuthRefresh); err == nil {
 			var obj adapter.M
-			if json.Unmarshal([]byte(blob), &obj) == nil { cred = obj }
+			if json.Unmarshal([]byte(blob), &obj) == nil {
+				cred = obj
+			}
 		}
 	}
 	cred["access_token"] = plainKey
@@ -614,7 +712,9 @@ func wbCredential(key *models.ApiKey, plainKey string) adapter.M {
 
 // isQoder 判断 provider/key 是否为 Qoder / QoderCN 原生账号。
 func isQoder(provider *models.Provider, key *models.ApiKey) bool {
-	if key == nil { return false }
+	if key == nil {
+		return false
+	}
 	auth := strings.ToLower(provider.AuthType)
 	profile := strings.ToLower(key.OAuthProfile)
 	if strings.HasPrefix(auth, "qoder") {
@@ -645,7 +745,9 @@ func qoderCredential(key *models.ApiKey, plainKey string) adapter.M {
 	if key.OAuthRefresh != "" {
 		if blob, err := crypto.DecryptValue(key.OAuthRefresh); err == nil {
 			var obj adapter.M
-			if json.Unmarshal([]byte(blob), &obj) == nil { cred = obj }
+			if json.Unmarshal([]byte(blob), &obj) == nil {
+				cred = obj
+			}
 		}
 	}
 	if plainKey != "" {
@@ -657,7 +759,9 @@ func qoderCredential(key *models.ApiKey, plainKey string) adapter.M {
 
 // isZCode 判断 provider/key 是否为 ZCode 原生账号。
 func isZCode(provider *models.Provider, key *models.ApiKey) bool {
-	if key == nil { return false }
+	if key == nil {
+		return false
+	}
 	auth := strings.ToLower(provider.AuthType)
 	profile := strings.ToLower(key.OAuthProfile)
 	return auth == "zcode" || strings.HasPrefix(auth, "zcode-") ||
@@ -696,7 +800,9 @@ func zcodeErrorBytes(e *zcode.ZcodeError) []byte {
 
 func zcodeErrorResult(e *zcode.ZcodeError) *UpstreamResult {
 	status := e.Status
-	if status <= 0 { status = 502 }
+	if status <= 0 {
+		status = 502
+	}
 	b := zcodeErrorBytes(e)
 	var completion adapter.M
 	_ = json.Unmarshal(b, &completion)
@@ -751,6 +857,68 @@ func openCodeErrorResult(e *opencode.OpenCodeError) *UpstreamResult {
 		status = 502
 	}
 	b, _ := json.Marshal(adapter.M{"error": adapter.M{"message": e.Message, "type": e.Code, "code": e.Code}})
+	var completion adapter.M
+	_ = json.Unmarshal(b, &completion)
+	return &UpstreamResult{StatusCode: status, Body: b, Completion: completion}
+}
+
+// isCline 判断是否为 cline.bot 原生账号（CLI 导入的 key 带 oauth_profile=cline）。
+func isCline(provider *models.Provider, key *models.ApiKey) bool {
+	if key == nil {
+		return false
+	}
+	auth := strings.ToLower(provider.AuthType)
+	profile := strings.ToLower(key.OAuthProfile)
+	return auth == "cline" || strings.HasPrefix(auth, "cline-") || profile == "cline"
+}
+
+// clineParams 对应 Python _forward_cline 的参数提取（temperature 缺省 0.7）。
+func clineParams(body adapter.M) ([]any, *float64, string) {
+	messages, _ := body["messages"].([]any)
+	var temperature *float64
+	if v, ok := body["temperature"]; ok {
+		if f, ok := v.(float64); ok {
+			temperature = &f
+		}
+	} else {
+		d := 0.7
+		temperature = &d
+	}
+	effort, _ := body["reasoning_effort"].(string)
+	if effort == "" {
+		if r, ok := body["reasoning"].(adapter.M); ok {
+			effort, _ = r["effort"].(string)
+		}
+	}
+	return messages, temperature, effort
+}
+
+func clineClient(provider *models.Provider, token string) *cline.Client {
+	return cline.NewClient(provider.BaseURL, token, 600*time.Second)
+}
+
+func callCline(ctx context.Context, provider *models.Provider, token, modelID string, body adapter.M) (adapter.M, error) {
+	messages, temperature, effort := clineParams(body)
+	return clineClient(provider, token).ChatCompletion(ctx, messages, modelID, false, temperature, effort, body)
+}
+
+func callClineStream(ctx context.Context, provider *models.Provider, token, modelID string, body adapter.M, onChunk func(adapter.M) error) error {
+	messages, temperature, effort := clineParams(body)
+	return clineClient(provider, token).StreamChunks(ctx, messages, modelID, temperature, effort, body, onChunk)
+}
+
+func clineErrorBytesJSON(e *cline.ClineError) ([]byte, error) {
+	return json.Marshal(adapter.M{"error": adapter.M{
+		"message": e.Message, "type": e.Code, "code": e.Code,
+	}})
+}
+
+func clineErrorResult(e *cline.ClineError) *UpstreamResult {
+	status := e.Status
+	if status <= 0 {
+		status = 502
+	}
+	b, _ := clineErrorBytesJSON(e)
 	var completion adapter.M
 	_ = json.Unmarshal(b, &completion)
 	return &UpstreamResult{StatusCode: status, Body: b, Completion: completion}

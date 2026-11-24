@@ -1,0 +1,16 @@
+[
+  {
+    "name": "ok",
+    "args": [
+      200
+    ],
+    "expected": true
+  },
+  {
+    "name": "bad",
+    "args": [
+      503
+    ],
+    "expected": false
+  }
+]

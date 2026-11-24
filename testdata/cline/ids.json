@@ -1,0 +1,12 @@
+[
+  {
+    "name": "short",
+    "args": [],
+    "expected": "000000000000"
+  },
+  {
+    "name": "session",
+    "args": [],
+    "expected": "sess_000000000000"
+  }
+]

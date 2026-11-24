@@ -1,0 +1,50 @@
+[
+  {
+    "name": "free_plain",
+    "args": [
+      "deepseek/deepseek-v4-flash",
+      false
+    ],
+    "expected": true
+  },
+  {
+    "name": "free_cline",
+    "args": [
+      "cline-free/deepseek-v4.1-flash",
+      false
+    ],
+    "expected": true
+  },
+  {
+    "name": "free_pass",
+    "args": [
+      "cline-pass/x",
+      false
+    ],
+    "expected": true
+  },
+  {
+    "name": "paid",
+    "args": [
+      "gpt-5",
+      false
+    ],
+    "expected": false
+  },
+  {
+    "name": "already_stream",
+    "args": [
+      "gpt-5",
+      true
+    ],
+    "expected": false
+  },
+  {
+    "name": "prefix_like",
+    "args": [
+      "deepseekish/x",
+      false
+    ],
+    "expected": false
+  }
+]

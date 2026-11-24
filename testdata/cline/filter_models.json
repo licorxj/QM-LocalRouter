@@ -1,0 +1,149 @@
+[
+  {
+    "name": "basic",
+    "args": [
+      {
+        "data": [
+          {
+            "id": "deepseek/deepseek-v4-flash"
+          },
+          {
+            "id": "z-ai/glm-5.2:free"
+          },
+          {
+            "id": "gpt-5"
+          },
+          {
+            "id": "x:y:batch"
+          },
+          {
+            "id": ""
+          }
+        ]
+      },
+      {
+        "free": [
+          {
+            "id": "extra:free"
+          },
+          {
+            "id": "gpt-5"
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "id": "deepseek/deepseek-v4-flash",
+        "owned_by": "cline",
+        "object": "model",
+        "created": 1704067200,
+        "name": "deepseek/deepseek-v4-flash"
+      },
+      {
+        "id": "z-ai/glm-5.2:free",
+        "owned_by": "cline",
+        "object": "model",
+        "created": 1704067200,
+        "name": "z-ai/glm-5.2:free"
+      },
+      {
+        "id": "extra:free",
+        "owned_by": "cline",
+        "object": "model",
+        "created": 1704067200,
+        "name": "extra:free"
+      },
+      {
+        "id": "gpt-5",
+        "owned_by": "cline",
+        "object": "model",
+        "created": 1704067200,
+        "name": "gpt-5"
+      }
+    ]
+  },
+  {
+    "name": "whitelist",
+    "args": [
+      {
+        "data": [
+          {
+            "id": "cline-free/deepseek-v4.1-flash"
+          },
+          {
+            "id": "xiaomi/mimo-v2.5"
+          },
+          {
+            "id": "minimax/minimax-m3"
+          }
+        ]
+      },
+      {
+        "free": [
+          {
+            "id": "cline-free/deepseek-v4.1-flash"
+          }
+        ]
+      }
+    ],
+    "expected": [
+      {
+        "id": "cline-free/deepseek-v4.1-flash",
+        "owned_by": "cline",
+        "object": "model",
+        "created": 1704067200,
+        "name": "cline-free/deepseek-v4.1-flash"
+      },
+      {
+        "id": "xiaomi/mimo-v2.5",
+        "owned_by": "cline",
+        "object": "model",
+        "created": 1704067200,
+        "name": "xiaomi/mimo-v2.5"
+      },
+      {
+        "id": "minimax/minimax-m3",
+        "owned_by": "cline",
+        "object": "model",
+        "created": 1704067200,
+        "name": "minimax/minimax-m3"
+      }
+    ]
+  },
+  {
+    "name": "empty",
+    "args": [
+      {
+        "data": []
+      },
+      {}
+    ],
+    "expected": []
+  },
+  {
+    "name": "malformed",
+    "args": [
+      {
+        "data": [
+          {
+            "id": null
+          },
+          "oops",
+          {
+            "id": "a:free"
+          }
+        ]
+      },
+      {
+        "free": [
+          null,
+          {
+            "id": "b:free"
+          }
+        ]
+      }
+    ],
+    "expected": []
+  }
+]

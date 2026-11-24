@@ -1,0 +1,148 @@
+[
+  {
+    "name": "forced_stream",
+    "args": [
+      "deepseek/deepseek-v4-flash",
+      false,
+      null,
+      null,
+      [
+        "data: {\"choices\": [{\"delta\": {\"content\": \"ok\"}}]}",
+        "data: [DONE]"
+      ],
+      null
+    ],
+    "expected": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "deepseek/deepseek-v4-flash",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "ok"
+          },
+          "finish_reason": "stop",
+          "logprobs": null,
+          "native_finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  {
+    "name": "json",
+    "args": [
+      "gpt-5",
+      false,
+      null,
+      null,
+      [],
+      {
+        "id": "c9",
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "yo",
+              "reasoning_content": "th"
+            }
+          }
+        ],
+        "usage": {
+          "total_tokens": 4
+        }
+      }
+    ],
+    "expected": {
+      "id": "c9",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-5",
+      "choices": [
+        {
+          "message": {
+            "role": "assistant",
+            "content": "yo",
+            "reasoning_content": "th"
+          }
+        }
+      ],
+      "usage": {
+        "total_tokens": 4
+      }
+    }
+  },
+  {
+    "name": "wrapped_json",
+    "args": [
+      "gpt-5",
+      false,
+      null,
+      null,
+      [],
+      {
+        "data": {
+          "id": "c10",
+          "choices": [],
+          "usage": null
+        }
+      }
+    ],
+    "expected": {
+      "id": "c10",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-5",
+      "choices": [],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  {
+    "name": "stream_true",
+    "args": [
+      "gpt-5",
+      true,
+      0.3,
+      "low",
+      [
+        "data: {\"choices\": [{\"delta\": {\"content\": \"x\"}, \"finish_reason\": \"stop\"}]}",
+        "data: [DONE]"
+      ],
+      null
+    ],
+    "expected": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "x"
+          },
+          "finish_reason": "stop",
+          "logprobs": null,
+          "native_finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  }
+]

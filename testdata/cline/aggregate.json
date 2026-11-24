@@ -1,0 +1,217 @@
+[
+  {
+    "name": "basic",
+    "args": [
+      [
+        "data: {\"choices\": [{\"delta\": {\"content\": \"hel\"}}]}",
+        "data: {\"choices\": [{\"delta\": {\"content\": \"lo\"}}]}",
+        "data: {\"choices\": [{\"delta\": {}, \"finish_reason\": \"stop\"}]}",
+        "data: [DONE]"
+      ],
+      "gpt-5"
+    ],
+    "expected": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "hello"
+          },
+          "finish_reason": "stop",
+          "logprobs": null,
+          "native_finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  {
+    "name": "reasoning_only",
+    "args": [
+      [
+        "data: {\"choices\": [{\"delta\": {\"reasoning\": \"think\"}}]}",
+        "data: [DONE]"
+      ],
+      "gpt-5"
+    ],
+    "expected": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "think"
+          },
+          "finish_reason": "stop",
+          "logprobs": null,
+          "native_finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  {
+    "name": "tool_calls",
+    "args": [
+      [
+        "data: {\"choices\": [{\"delta\": {\"tool_calls\": [{\"index\": 0, \"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": \"get\", \"arguments\": \"{\\\"x\\\":\"}}]}}]}",
+        "data: {\"choices\": [{\"delta\": {\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": \"1}\"}}]}}]}",
+        "data: {\"choices\": [{\"delta\": {}, \"finish_reason\": \"tool_calls\"}]}",
+        "data: [DONE]"
+      ],
+      "gpt-5"
+    ],
+    "expected": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "index": 0,
+                "id": "call_1",
+                "type": "function",
+                "function": {
+                  "name": "get",
+                  "arguments": "{\"x\":1}"
+                }
+              }
+            ]
+          },
+          "finish_reason": "tool_calls",
+          "logprobs": null,
+          "native_finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  {
+    "name": "wrapped_and_noise",
+    "args": [
+      [
+        "event: message",
+        "data: {\"data\": {\"choices\": [{\"delta\": {\"content\": \"a\"}}]}}",
+        "data: not-json",
+        ": ping",
+        "data: {\"choices\": [{\"delta\": {\"content\": \"b\"}}]}",
+        "data: [DONE]"
+      ],
+      "gpt-5"
+    ],
+    "expected": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "ab"
+          },
+          "finish_reason": "stop",
+          "logprobs": null,
+          "native_finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  {
+    "name": "empty",
+    "args": [
+      [],
+      "gpt-5"
+    ],
+    "expected": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null
+          },
+          "finish_reason": "stop",
+          "logprobs": null,
+          "native_finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  {
+    "name": "malformed_choice",
+    "args": [
+      [
+        "data: {\"choices\": [\"bad\"]}",
+        "data: {\"choices\": []}",
+        "data: {\"choices\": [{\"delta\": null, \"finish_reason\": \"length\"}]}"
+      ],
+      "gpt-5"
+    ],
+    "expected": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null
+          },
+          "finish_reason": "length",
+          "logprobs": null,
+          "native_finish_reason": "length"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  }
+]

@@ -1,0 +1,139 @@
+[
+  {
+    "name": "reasoning",
+    "args": [
+      {
+        "id": "c1",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "hi",
+              "reasoning_content": "think"
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1
+        }
+      },
+      "gpt-5"
+    ],
+    "expected": {
+      "id": "c1",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "hi",
+            "reasoning_content": "think"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 1
+      }
+    }
+  },
+  {
+    "name": "no_usage",
+    "args": [
+      {
+        "id": "c2",
+        "choices": []
+      },
+      "gpt-5"
+    ],
+    "expected": {
+      "id": "c2",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-5",
+      "choices": [],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  {
+    "name": "missing_id",
+    "args": [
+      {
+        "choices": [
+          {
+            "index": 2,
+            "message": {
+              "role": "assistant",
+              "content": null
+            }
+          }
+        ]
+      },
+      "cline-free/x"
+    ],
+    "expected": {
+      "id": "chatcmpl-000000000000",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "cline-free/x",
+      "choices": [
+        {
+          "index": 2,
+          "message": {
+            "role": "assistant",
+            "content": null
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  {
+    "name": "already_normalized",
+    "args": [
+      {
+        "id": "c4",
+        "choices": [
+          {
+            "message": {
+              "reasoning": "r",
+              "reasoning_content": "keep"
+            }
+          }
+        ],
+        "usage": {}
+      },
+      "gpt-5"
+    ],
+    "expected": {
+      "id": "c4",
+      "object": "chat.completion",
+      "created": 1700000000,
+      "model": "gpt-5",
+      "choices": [
+        {
+          "message": {
+            "reasoning": "r",
+            "reasoning_content": "keep"
+          }
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  }
+]

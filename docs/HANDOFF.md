@@ -44,7 +44,7 @@
 | 2b | 协议转换层 Go 移植 + 151/151 对照测试 | ✅ 完成 |
 | 2c | 转发核心 + proxy 全端点（端到端验证） | ✅ 完成 |
 | 2d | 负载均衡完整语义（规则/key 策略、冷却、阈值、轮询） | ✅ 完成 |
-| 3 | 逆向 provider（WorkBuddy / Qoder / ZCode / OpenCode / Cline / 本地CLI） | 🟡 **部分完成**：WorkBuddy + Qoder/QoderCN + ZCode + OpenCode（代码完成，待真实账号端到端）|
+| 3 | 逆向 provider（WorkBuddy / Qoder / ZCode / OpenCode / Cline / 本地CLI） | 🟡 **部分完成**：WorkBuddy + Qoder/QoderCN + ZCode + OpenCode + Cline（代码完成，待真实账号端到端）|
 | 4 | 调度器 / 服务管理 / 开机自启 / 周边端点 | 🟡 部分完成 |
 | 5 | 插件系统重设计 | ❌ 未开始 |
 | 6 | 桌面壳 / 最终打包 | 🟡 单 exe 完成，原生窗口壳未做 |
@@ -72,6 +72,7 @@
 | **Qoder/QoderCN provider** | `internal/providers/qoder`（codec/protocol/client ~1000 行） | 编解码黄金样本 51 例全绿；真实数据字段已核对；forwarder/probe/catalog 三处已接入；待真实账号端到端 |
 | **ZCode provider** | `internal/providers/zcode`（identity/request/response/client + 7KB system） | 协议黄金样本 55 例全绿（含官方 system 逐字节）；真实数据字段已核对；三处接入完成；待真实 JWT 端到端 |
 | **OpenCode provider** | `internal/providers/opencode`（protocol/client） | 44 例黄金样本全绿；SSE 嵌套解包/sync 去重/工具感知/降级轮询；三处接入完成；待真实 opencode serve 端到端 |
+| **Cline provider** | `internal/providers/cline`（protocol/client） | 45 例黄金样本全绿；`Bearer workos:` + 指纹头 + 剥离 max_tokens + 免费通道强制 stream 聚合；三处接入完成；待真实 workos token 端到端 |
 | 前端托管 | `internal/routers/spa.go` + `embed.go` | 移走磁盘前端后单 exe 仍能服务首页/JS |
 | 开机自启 | `internal/system` | Windows VBS 脚本 |
 
@@ -117,6 +118,8 @@ Y:\localrouter-go\
 ├── testdata\qoder\              9 个 JSON，51 个 Qoder 编解码黄金样本（必须入库）
 ├── testdata\zcode\              17 个 JSON，55 个 ZCode 协议黄金样本（含 7KB 官方 system，必须入库）
 ├── testdata\opencode\           12 个 JSON，44 个 OpenCode 协议黄金样本（必须入库）
+├── testdata\cline\              11 个 JSON，45 个 Cline 协议黄金样本（必须入库）
+├── scripts\record_cline_golden.py 从 Python 重新导出 Cline 黄金样本
 ├── internal\
 │   ├── config\                  配置（.env + LOCALROUTER_DATA_DIR）
 │   ├── types\                   LocalTime（Python DATETIME 兼容）
@@ -138,6 +141,7 @@ Y:\localrouter-go\
 │   ├── providers\qoder\          ★ Qoder/QoderCN 原生账号（codec/protocol/client + golden_test）
 │   ├── providers\zcode\          ★ ZCode 原生账号（identity/request/response/client + system_blocks.go + golden_test）
 │   ├── providers\opencode\       ★ OpenCode CLI 账号（protocol/client + golden_test）
+│   ├── providers\cline\          ★ Cline / ClinePass 账号（protocol/client + golden_test）
 │   ├── accessauth\               入站鉴权 + 端点分组
 │   ├── browserauth\              PBKDF2 + 手写 HS256 JWT
 │   ├── middleware\               动态 CORS
@@ -154,8 +158,8 @@ Y:\localrouter-go\
 |---|---|---|
 | `system.go` | `main.py` 探活 + `service.py` + settings auto-start | ✅ |
 | `providers.go` | `routers/providers.py` | ✅ CRUD；`/supported`、`/hot-providers` 占位 |
-| `api_keys.go` | `routers/api_keys.py` | ✅ CRUD + 批量测试；Qoder/OpenCode/Cline 探测桩 |
-| `models_api.go` | `routers/models.py` | ✅ CRUD + fetch/sync + test |
+| `api_keys.go` | `routers/api_keys.py` | ✅ CRUD + 批量测试；Qoder/ZCode/OpenCode/Cline 专用探测已接 |
+| `models_api.go` | `routers/models.py` | ✅ CRUD + fetch/sync + test；Qoder/ZCode/OpenCode/Cline 专用目录已接 |
 | `strategies.go` | `routers/strategies.py` | ✅ CRUD + 规则嵌套事务 |
 | `logs.go` / `dashboard.go` | 同名 | ✅ |
 | `conversations.go` / `client_keys.go` | 同名 | ✅ |
@@ -179,9 +183,9 @@ Y:\localrouter-go\
 | ~~Qoder / QoderCN~~ ✅ | `services/qoder_proxy.py` + `qoder_quota.py` | 589 + 302 | `internal/providers/qoder/` | **已完成**：自定义 Base64 + AES-CBC + RSA 封装 + 签名，51 例黄金样本全绿；三处接入已完成。待真实账号端到端 |
 | ~~ZCode~~ ✅ | `services/zcode.py` | 789 | `internal/providers/zcode/` | **已完成**：指纹头 + 官方 system 三段块 + SSE 翻译 + 错误分类，55 例黄金样本全绿，三处接入完成。待真实 JWT 端到端 |
 | ~~OpenCode~~ ✅ | `services/opencode.py` | 863 | `internal/providers/opencode/` | **已完成**：Basic + session/prompt/SSE + 44 例黄金样本全绿，三处接入完成。待真实账号端到端 |
-| Cline | `services/cline.py` | 294 | `internal/providers/cline/` | `Bearer workos:` + 客户端指纹头 |
+| ~~Cline~~ ✅ | `services/cline.py` | 294 | `internal/providers/cline/` | **已完成**：`Bearer workos:` + 指纹头 + 剥离 max_tokens + 免费通道强制 stream 聚合，45 例黄金样本全绿，三处接入完成。待真实 token 端到端 |
 
-接入方式参考 `internal/forward/forwarder.go` 里 WorkBuddy 的分派（`isWorkBuddy` / `wbCredential`），以及 `forwarder.py` 的 `_forward_*` 系列。同时补 `internal/routers/api_keys.go` 里 `probeKey` 的三个 TODO 桩（Qoder/OpenCode/Cline 的 key 探测）。
+接入方式参考 `internal/forward/forwarder.go` 里 WorkBuddy 的分派（`isWorkBuddy` / `wbCredential`），以及 `forwarder.py` 的 `_forward_*` 系列。`probeKey` 的 Qoder/ZCode/OpenCode/Cline 专用探测桩均已实现。
 
 **验收标准**：用真实账号跑一次非流式 + 流式请求，与 Python 版结果比对。
 

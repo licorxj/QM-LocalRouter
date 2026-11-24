@@ -1,0 +1,102 @@
+[
+  {
+    "name": "plain",
+    "args": [
+      {
+        "id": "c1",
+        "choices": [
+          {
+            "index": 0
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "id": "c1",
+      "choices": [
+        {
+          "index": 0
+        }
+      ]
+    }
+  },
+  {
+    "name": "wrapped",
+    "args": [
+      {
+        "data": {
+          "id": "c2",
+          "choices": []
+        }
+      }
+    ],
+    "expected": {
+      "id": "c2",
+      "choices": []
+    }
+  },
+  {
+    "name": "wrapped_usage",
+    "args": [
+      {
+        "data": {
+          "usage": {
+            "total_tokens": 3
+          }
+        }
+      }
+    ],
+    "expected": {
+      "usage": {
+        "total_tokens": 3
+      }
+    }
+  },
+  {
+    "name": "wrapped_empty",
+    "args": [
+      {
+        "data": {}
+      }
+    ],
+    "expected": {
+      "data": {}
+    }
+  },
+  {
+    "name": "data_not_dict",
+    "args": [
+      {
+        "data": [
+          1,
+          2
+        ]
+      }
+    ],
+    "expected": {
+      "data": [
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "name": "nested",
+    "args": [
+      {
+        "data": {
+          "data": {
+            "id": "c3"
+          }
+        }
+      }
+    ],
+    "expected": {
+      "data": {
+        "data": {
+          "id": "c3"
+        }
+      }
+    }
+  }
+]

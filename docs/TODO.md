@@ -54,12 +54,18 @@
 - **关键事实**：识别靠 `oauth_profile=opencode`（CLI 导入账号，Basic 密码=key_value，直连 opencode serve 4096）；用户现有的 `base_url=127.0.0.1:12005`/`auth_type=api_key` 是 apiserver 插件网关，走通用 openai 路径，**不受影响**
 - **剩余验收**：真实 opencode serve + CLI 账号跑通（需用户环境）
 
-### T-04　Cline provider ⬜
+### T-04　Cline provider ✅（代码完成，待真实账号端到端）
 
 - **影响**：用户平台"Cline / ClinePass"（13 请求）
 - **源**：`services/cline.py`(294)
-- **目标**：`internal/providers/cline/`
-- **要点**：`Bearer workos:<token>` + 客户端指纹头 + 免费通道强制 stream 再聚合；`ClineError`
+- **目标**：`internal/providers/cline/` ← **已实现**
+- **完成内容**：
+  - `protocol.go`：完整指纹头（`Bearer workos:<token>` / `X-CLIENT-TYPE: cline-sdk` / `X-CORE-VERSION: 0.0.66` 等）、`_build_body` 剥离 max_tokens、免费通道强制 stream 判定、`{data:{...}}` unwrap、SSE 聚合（reasoning 改名 / tool_calls 分片拼接 / 仅 reasoning 兜底）、模型目录过滤（`:free` + 官方白名单，`recommended-models` 去重）
+  - `client.go`：`Health` / `ListModels`（trust_env=false）、`ChatCompletion`（非免费 JSON 与免费通道强制流式聚合）、`StreamChunks`；超时/连接错误映射为 `ClineError`
+  - 黄金样本：`testdata/cline/*.json` 共 45 例，录制脚本 `scripts/record_cline_golden.py`（stub httpx + 冻结 uuid/time）；`golden_test.go` 全绿
+  - 接入：forwarder 非流式/流式分派（`auth_type=cline` / `oauth_profile=cline`）、api_keys 可达性探测（GET /models）、models_api 动态免费模型目录
+- **关键事实**（真实 app.db 验证）：provider `id=55`、`auth_type=cline`、`base_url=https://api.cline.bot/api/v1`、`protocol=openai`；key `oauth_profile=cline`，`key_value` 解密后为 workos JWT（直接用于 `Bearer workos:`），`oauth_refresh` 为 `{"refresh_token": ...}`；当前无可用 key，需用户在 App 内完成 Cline 浏览器授权
+- **剩余验收**：真实 workos token 跑通非流式 + 流式，确认免费模型不被 403/500
 
 ### T-05　本地 CLI 凭据导入 + 账号接入页 ⬜
 
@@ -129,8 +135,8 @@
 |---|---|---|
 | T-13 | 统一 balancer 入口：骨架版 `PickKey`/`nextRotationIndex` 与 `full.go` 的完整实现并存，清理旧 TODO | `internal/balancer/balancer.go:57,73` |
 | T-14 | 补 `/supported`、`/hot-providers` 静态清单（前端弹窗为空） | `internal/routers/providers.go:96,105` |
-| T-15 | 探测接口补 Qoder/OpenCode/Cline 分支 | `internal/routers/api_keys.go:354,361,367,375` |
-| T-16 | models fetch/sync 的专用目录（WorkBuddy/OpenCode/Cline/ZCode） | `internal/routers/models_api.go:53` |
+| ~~T-15~~ | ~~探测接口补 Qoder/OpenCode/Cline 分支~~ ✅ 已完成 | `internal/routers/api_keys.go` |
+| T-16 | models fetch/sync 补 WorkBuddy 专用目录（Qoder/OpenCode/Cline/ZCode 已完成） | `internal/routers/models_api.go` |
 | T-17 | 更新 `docs/MAPPING.md` 状态（部分阶段标记已过时，HANDOFF.md 为准） | `docs/MAPPING.md` |
 | T-18 | 移植运维脚本 `start.bat/sh`、`install.bat/sh`、Docker 构建 | 项目根 |
 | T-19 | 完整回归：用 Python 真实数据 + 各 provider 真实账号跑一遍 | 全部 |
@@ -147,9 +153,6 @@ internal/forward/forwarder.go:107 非标准协议的错误提示
 internal/balancer/balancer.go:57  failover 语义对齐
 internal/balancer/balancer.go:73  轮询下标偏移核对
 internal/routers/api_keys.go:331  probeKey 分支桩
-internal/routers/api_keys.go:354  Qoder list_models 探测
-internal/routers/api_keys.go:361  OpenCode health 探测
-internal/routers/api_keys.go:367  Cline health 探测
 internal/routers/api_keys.go:375  OAuth 指纹头
 internal/routers/providers.go:96  /supported 清单
 internal/routers/providers.go:101 /supported/{id}

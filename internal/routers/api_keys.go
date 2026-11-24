@@ -17,6 +17,7 @@ import (
 	"github.com/licorxj/localrouter/internal/crypto"
 	"github.com/licorxj/localrouter/internal/keyhealth"
 	"github.com/licorxj/localrouter/internal/models"
+	"github.com/licorxj/localrouter/internal/providers/cline"
 	"github.com/licorxj/localrouter/internal/providers/opencode"
 	"github.com/licorxj/localrouter/internal/providers/qoder"
 	"github.com/licorxj/localrouter/internal/providers/zcode"
@@ -39,21 +40,21 @@ func keyToOut(k *models.ApiKey) gin.H {
 		}
 	}
 	return gin.H{
-		"id":               k.ID,
-		"provider_id":      k.ProviderID,
-		"key_masked":       masked,
-		"key_value":        plain,
-		"alias":            k.Alias,
-		"status":           defaultStr(k.Status, "active"),
-		"weight":           defaultInt(k.Weight, 1),
-		"oauth_profile":    k.OAuthProfile,
-		"oauth_expires_at": k.OAuthExpiresAt,
-		"last_used_at":     k.LastUsedAt,
-		"last_error":       k.LastError,
-		"fail_count":       k.FailCount,
+		"id":                k.ID,
+		"provider_id":       k.ProviderID,
+		"key_masked":        masked,
+		"key_value":         plain,
+		"alias":             k.Alias,
+		"status":            defaultStr(k.Status, "active"),
+		"weight":            defaultInt(k.Weight, 1),
+		"oauth_profile":     k.OAuthProfile,
+		"oauth_expires_at":  k.OAuthExpiresAt,
+		"last_used_at":      k.LastUsedAt,
+		"last_error":        k.LastError,
+		"fail_count":        k.FailCount,
 		"last_failure_kind": k.LastFailureKind,
-		"cooldown_until":   k.CooldownUntil,
-		"created_at":       k.CreatedAt,
+		"cooldown_until":    k.CooldownUntil,
+		"created_at":        k.CreatedAt,
 	}
 }
 
@@ -432,10 +433,21 @@ func probeKey(db *gorm.DB, provider *models.Provider, key *models.ApiKey) gin.H 
 		return res(true, "Key is valid（OpenCode serve 健康）", "", 0)
 	}
 
-	// ---- Cline ----
-	// TODO(阶段3): 接入 cline.health
-	if provider.AuthType == "cline" || key.OAuthProfile == "cline" {
-		return res(false, "Cline 探测待移植（阶段 3）", keyhealth.KindOther, 0)
+	// ---- Cline（GET /models 可达性探测，不消耗对话配额）----
+	if provider.AuthType == "cline" || strings.HasPrefix(provider.AuthType, "cline-") ||
+		key.OAuthProfile == "cline" {
+		client := cline.NewClient(provider.BaseURL, realKey, 15*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		healthy, err := client.Health(ctx)
+		if err != nil || !healthy {
+			msg := "Cline 上游不可达"
+			if err != nil {
+				msg = truncateStr(err.Error(), 200)
+			}
+			return res(false, msg, keyhealth.KindNetwork, 0)
+		}
+		return res(true, "Key is valid", "", 0)
 	}
 
 	httpClient := &http.Client{Timeout: 15 * time.Second}
