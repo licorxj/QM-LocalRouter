@@ -78,6 +78,7 @@
 | **账号接入中心** | `internal/accounts` + `routers/accounts.go` | 25 平台目录、账号卡片（无 token）；`/api/accounts` 与 `/api/cli/*` 已注册，前端页面可直接驱动 |
 | **OAuth 登录** | `internal/oauth` + `routers/oauth.go` | 内置 9 个 profile；PKCE/device/CodeBuddy + 自身 `/oauth/authorize`/`token`；`oauth_probe_headers` 已接；平台实弹待用户 |
 | **媒体代理** | `internal/forward/media.go` + `internal/routers/media.go` | embeddings/image/transcription/tts/video 全链；Gemini 转换复用 adapter；httptest 端到端通过 |
+| **多模型聚合** | `internal/routers/multi.go` | `/v1/multi/*` 串行 fan-out，策略/直连目标 + 流式首成功；httptest 验证通过 |
 | 前端托管 | `internal/routers/spa.go` + `embed.go` | 移走磁盘前端后单 exe 仍能服务首页/JS |
 | 开机自启 | `internal/system` | Windows VBS 脚本 |
 
@@ -171,6 +172,7 @@ Y:\localrouter-go\
 | `accounts.go` / `cli_import.go` | `routers/accounts.py` + `cli_import.py` | ✅ 账号页最小可用 + CLI 检测/导入/Cline 浏览器回调；额度/插件/EchoBird 账号待做 |
 | `oauth.go` | `routers/oauth_flow.py` + `oauth_login.py` | ✅ 平台 OAuth + 自身授权服务器；PKCE/device/CodeBuddy 全链路单测通过 |
 | `media.go` | `routers/proxy.py` 媒体段 | ✅ 五类媒体端点（含 Gemini 转换与 multipart），501 桩已移除 |
+| `multi.go` | `routers/proxy.py` multi 段 | ✅ 多目标聚合 + 流式首成功，501 桩已移除 |
 | `strategies.go` | `routers/strategies.py` | ✅ CRUD + 规则嵌套事务 |
 | `logs.go` / `dashboard.go` | 同名 | ✅ |
 | `conversations.go` / `client_keys.go` | 同名 | ✅ |

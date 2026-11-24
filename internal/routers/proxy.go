@@ -40,13 +40,9 @@ func RegisterProxy(r *gin.Engine, db *gorm.DB) {
 	r.POST("/v1/videos", auth, func(c *gin.Context) { videosEndpoint(c, db) })
 	r.GET("/v1/videos/:taskID", auth, func(c *gin.Context) { videoStatusEndpoint(c, db) })
 
-	// 多模型聚合（阶段 3）
-	r.POST("/v1/multi/chat/completions", auth, func(c *gin.Context) {
-		notPorted(c, "/v1/multi/chat/completions", "多策略扇出（阶段 3）")
-	})
-	r.POST("/v1/multi/stream/chat/completions", auth, func(c *gin.Context) {
-		notPorted(c, "/v1/multi/stream/chat/completions", "多策略扇出（阶段 3）")
-	})
+	// 多模型聚合（T-09）
+	r.POST("/v1/multi/chat/completions", auth, func(c *gin.Context) { multiChatEndpoint(c, db) })
+	r.POST("/v1/multi/stream/chat/completions", auth, func(c *gin.Context) { multiStreamEndpoint(c, db) })
 
 	// 模型列表
 	r.GET("/v1/models", auth, func(c *gin.Context) { modelsEndpoint(c, db) })

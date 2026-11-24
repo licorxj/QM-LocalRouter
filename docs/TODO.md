@@ -111,11 +111,14 @@
   - 测试：httptest 上游覆盖 embeddings/image/speech/video/multipart transcription 全链路；`go test ./...`、`go vet ./...` 全绿
 - **注意**：媒体上游 client 与 chat 路径分离，`InsecureSkipVerify=true` 与 Python `ssl_relax` 对齐；视频查询需 `?_provider_id=<id>`
 
-### T-09　多模型聚合 `/v1/multi/*` ⬜
+### T-09　多模型聚合 `/v1/multi/*` ✅（代码完成）
 
 - **源**：`routers/proxy.py`(1411-1619, ~280 行)
-- **现状**：`proxy.go:57` 返回 501
-- **方案**：Go 原生并发 fan-out 多策略/模型再聚合，不引入 litellm
+- **完成内容**：
+  - `internal/routers/multi.go`：解析 `targets`（`strategy` 或 `provider_id` + `model_id/model`）、策略规则 + `Balancer.SelectRule` + 选 key，复用 `forward.ForwardOnce` / `ForwardStream`
+  - 非流式返回 `{"results":[...]}`（逐目标聚合，失败项带 error）；流式按目标顺序尝试，首个成功目标输出 `target: <label>` 前缀 + SSE 帧 + `[DONE]`，全失败输出 error SSE
+  - 测试：httptest 上游 + 内存 SQLite，覆盖策略目标/直连目标/非法目标、流式首成功路径
+- **差异**：Python 默认走 litellm 并发扇出；Go 版无 litellm，改为串行逐目标（结果语义一致，延迟略高）；`use_litellm` 字段被忽略
 
 ### T-10　插件系统（阶段 5）⬜
 
