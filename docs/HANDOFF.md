@@ -102,7 +102,7 @@ go vet ./...
 1. **存量表绝不 AutoMigrate**：`database.EnsureSchema` 只对不存在的表建表；存量表只按 Python 的 `_add_missing_columns` 清单补列。GORM 对存量表 AutoMigrate 会生成 `__temp` 表并破坏 NOT NULL 字段（已踩过坑）。
 2. **时间格式**：`LocalTime` 落库用 `2006-01-02 15:04:05`（naive UTC），与 SQLAlchemy 的 `CURRENT_TIMESTAMP` 一致；API 输出用 ISO，部分端点（对话/策略）用 Python `str(datetime)` 的空格格式。
 3. **Golden test 的确定性**：录制 Python 样本时冻结了 `time.time()=1700000000`、`uuid4` 从 int=1 递增；`internal/adapter/golden_test.go` 里 `testDeterministicSetup()` 做了同样的注入。**改 adapter 后必须重跑 151 个样本**。
-4. **端口**：默认 12002，与 Python 版相同。两者不能同时运行。测试用独立端口（12099/12101）。
+4. **端口**：Go 版默认 12003，Python 版默认 12002，可同时运行。环境变量 `BACKEND_PORT` 可覆盖，测试另用独立端口（12099/12101）。
 5. **协议转换优先于 litellm**：Go 版不引入 litellm，完全靠 `internal/adapter`。
 
 ---
@@ -250,17 +250,17 @@ Python 源文件：`script_plugin_manager.py`(547) + `script_plugin_context.py`(
 
 `/api/monitor`（SSE 实时推流）、`/api/update`（git 拉取+自重启）、`/api/cloud`、`/api/providers/free-models`、`/api/providers/online`、`/api/providers/supported`、`/api/providers/hot-providers`。
 
-`providers.go` 的 `/supported` 和 `/hot-providers` 目前返回空数组 —— 前端"热门平台弹窗"会空（原项目 git 历史 `3b040c3` 修过这个 bug，移植时别再踩）。
+`providers.go` 的 `/supported` 和 `/hot-providers` 已由 `internal/peripherals/static.go` 内嵌模板填充，前端"热门平台弹窗"不再为空（原项目 git 历史 `3b040c3` 的 bug 已规避）。
 
 #### 8. 原生桌面窗口壳（阶段性）
 
-当前是单 exe + 浏览器访问 `http://127.0.0.1:12002`。若要隐藏命令行窗口、做成原生窗口，可用 Wails v2 或 webview_go 包一层 WebView2。
+当前是单 exe + 浏览器访问 `http://127.0.0.1:12003`。若要隐藏命令行窗口、做成原生窗口，可用 Wails v2 或 webview_go 包一层 WebView2。
 
 ### P2 — 打磨
 
 - ✅ balancer 已统一：`balancer.go` 仅包注释，`full.go` 为唯一实现（T-13）
 - ✅ `docs/MAPPING.md` 已按实际实现更新（T-17）
-- ✅ Docker 构建文件已移植：单二进制 + 内嵌前端，单端口 12002（T-18）
+- ✅ Docker 构建文件已移植：单二进制 + 内嵌前端，单端口 12003（T-18）
 - ✅ `start/stop/install.bat|sh` 已移植（T-18）
 - 真实账号端到端回归（T-19）待用户执行；自动化回归已全绿
 
@@ -285,7 +285,7 @@ set GOCACHE=G:\gocache\build
 go test ./...                          # 全量测试（应全绿）
 go vet ./...                           # 静态检查（应干净）
 scripts\build.bat v3.1.0               # 构建单 exe
-.\localrouter.exe                      # 运行 → http://127.0.0.1:12002
+.\localrouter.exe                      # 运行 → http://127.0.0.1:12003
 ```
 
 ### 6.3 数据兼容验证套路
@@ -306,13 +306,13 @@ scripts\build.bat v3.1.0               # 构建单 exe
 ```bash
 python -I scripts\mock_upstream.py     # 启动 mock 上游（127.0.0.1:12999）
 # 用管理 API 创建 provider(base_url=http://127.0.0.1:12999/v1) + key + model
-curl -X POST http://127.0.0.1:12002/v1/chat/completions -H "Content-Type: application/json" \
+curl -X POST http://127.0.0.1:12003/v1/chat/completions -H "Content-Type: application/json" \
   -d '{"model":"mock-model","messages":[{"role":"user","content":"hi"}]}'
 ```
 
 ### 6.6 注意事项
 
-- **不要同时运行 Python 版和 Go 版**（默认都监听 12002）
+- Python 版默认 12002、Go 版默认 12003，可同时运行；若改端口需避免重复
 - 改 `database.EnsureSchema` 前先看 3.2 节的"存量表绝不 AutoMigrate"
 - 所有 Python 源文件只读，不要在原项目里改
 - 提交前跑 `go vet ./...`（曾因非常量格式串被拦下）

@@ -7,5 +7,5 @@ if [ ! -x ./localrouter ]; then
   bash scripts/build.sh dev
 fi
 
-echo "[start] Launching http://127.0.0.1:12002"
+echo "[start] Launching http://127.0.0.1:12003"
 exec ./localrouter

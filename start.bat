@@ -9,7 +9,7 @@ if not exist "localrouter.exe" (
   if !ERRORLEVEL! NEQ 0 exit /b 1
 )
 
-echo [start] Launching http://127.0.0.1:12002
-start "" "http://127.0.0.1:12002"
+echo [start] Launching http://127.0.0.1:12003
+start "" "http://127.0.0.1:12003"
 ".\localrouter.exe"
 exit /b !ERRORLEVEL!

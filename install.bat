@@ -26,6 +26,6 @@ call "%~dp0scripts\build.bat" dev
 if !ERRORLEVEL! NEQ 0 exit /b 1
 
 echo.
-echo [done] Installed. Run start.bat, then open http://127.0.0.1:12002
+echo [done] Installed. Run start.bat, then open http://127.0.0.1:12003
 echo [done] To reuse Python data: set LOCALROUTER_DATA_DIR=Y:\ApiRouteManeger\backend\data
 exit /b 0

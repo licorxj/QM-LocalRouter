@@ -160,7 +160,7 @@
 | ~~T-15~~ | ~~探测接口补 Qoder/OpenCode/Cline 分支~~ ✅ 已完成 | `internal/routers/api_keys.go` |
 | ~~T-16~~ | ~~models fetch/sync 补 WorkBuddy 专用目录~~ ✅ `workbuddy.ListModels` GET /v3/config + 可见模型过滤 + cn/gl 前缀，fetch/sync 双路径已接入 | `internal/providers/workbuddy/catalog.go` + `internal/routers/models_api.go` |
 | ~~T-17~~ | ~~更新 `docs/MAPPING.md` 状态~~ ✅ 全部阶段表格补完成/部分完成/不支持标记 | `docs/MAPPING.md` |
-| ~~T-18~~ | ~~运维脚本/Docker~~ ✅ `start/stop/install.bat|sh` + Dockerfile + .dockerignore（Go 单端口 12002，前端已内嵌） | 项目根 |
+| ~~T-18~~ | ~~运维脚本/Docker~~ ✅ `start/stop/install.bat|sh` + Dockerfile + .dockerignore（Go 单端口 12003，Python 版 12002，前端已内嵌） | 项目根 |
 | T-19 | 完整回归：自动化部分 ✅（`go test ./...` 全绿 + 全路由注册冒烟）；**真实账号端到端待用户执行**（需用户提供各平台凭据） | 全部 |
 
 ---

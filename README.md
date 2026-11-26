@@ -40,7 +40,7 @@ install.bat
 
 :: 启动（双击 exe 亦可）—— 前端已内嵌，单端口
 start.bat
-:: → http://127.0.0.1:12002   （与 Python 版同端口）
+:: → http://127.0.0.1:12003   （Python 版仍用 12002，互不冲突）
 
 :: 停止
 stop.bat
@@ -51,9 +51,9 @@ set LOCALROUTER_DATA_DIR=Y:\ApiRouteManeger\backend\data
 ```
 
 Linux/macOS：`install.sh` / `start.sh` / `stop.sh`；
-Docker：`docker build -t localrouter-go . && docker run -p 12002:12002 localrouter-go`。
+Docker：`docker build -t localrouter-go . && docker run -p 12003:12003 localrouter-go`。
 
-**注意**：Python 版和 Go 版不要同时监听 12002。
+**注意**：Go 版默认 12003，Python 版默认 12002；如用环境变量改端口，请保持两者不重复。
 
 ## 数据兼容性
 
@@ -67,7 +67,7 @@ Docker：`docker build -t localrouter-go . && docker run -p 12002:12002 localrou
 |---|---|---|
 | 版本信息 | 运行时 git describe | 编译期 ldflags |
 | litellm | `/v1/multi/*` 并发扇出 | 移除；Go 串行逐目标，结果语义一致 |
-| 前端 | 独立 dist 目录 + nginx | go:embed 编入二进制，单端口 12002 |
+| 前端 | 独立 dist 目录 + nginx | go:embed 编入二进制，单端口 12003（Python 版 12002） |
 | 插件 | 进程内 Python `run(ctx)` | HTTP 配置驱动插件；Python 入口明确不支持 |
 | 自更新落地 | git pull + npm build + execv | 仅 dry_run 计划；需手动替换二进制 |
 
