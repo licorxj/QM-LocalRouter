@@ -20,6 +20,8 @@
 
 新增回归测试：`internal/routers/qa_regression_test.go`（Key 前缀别名 + OAuth 登录端点）；`go test ./...` 与 `go vet ./...` 全绿。
 
+**2026-11-26 追加**：下游调用 `codefree` 报 `empty_model_response`。复现发现首条 Kilo 免费规则在 `max_tokens=32` 时只返回 reasoning、`content=null`，Go 把 200 判为成功。已修：空正文（无 content/tool_calls）视为失败并继续回退策略后续规则；`reasoning` 同时归一为 `reasoning_content`。复验 `codefree` 200 且有正文（提交 `766c73f`）。
+
 ---
 
 ## P0 — 主流程可用性（最高优先级）
