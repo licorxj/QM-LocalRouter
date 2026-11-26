@@ -48,7 +48,7 @@
 | `services/zcode.py`（789） | `internal/providers/zcode/` | ✅ 55 例黄金样本 + JWT 设备身份 + 指纹头 |
 | `services/qoder_proxy.py`（589） | `internal/providers/qoder/` | ✅ 51 例黄金样本 + 自定义 Base64/AES/RSA |
 | `services/workbuddy.py`（651）/ `cline.py`（294）/ `opencode.py`（863） | `internal/providers/{workbuddy,cline,opencode}/` | ✅ 四 provider 全部接入 forwarder/api_keys/models_api |
-| `services/native_accounts.py`（1213） | `internal/accounts/` + `internal/crypto/` | ⚠️ 账号卡片与 AES-GCM 解密已移植；echobird 原生 worker 执行链未移植 |
+| `services/native_accounts.py`（1213） | `internal/accounts/` + `internal/pluginhost/` | ⚠️ 账号卡片与插件引擎 `accounts.saved` 桥接已移植；EchoBird 原生登录/worker 执行链未移植 |
 | `services/local_cli.py`（919） | `internal/localcli/` + `routers/cli_import.go` | ✅ 10 平台 detect/import/refresh |
 | `services/account_quota.py`（938） | `internal/accounts/` | ⚠️ 平台目录与脱敏已移植；各平台额度抓取/签到未移植 |
 | OAuth 流 | `internal/oauth/` + `routers/oauth.go` | ✅ PKCE/device/loopback + oauth_profiles.json |

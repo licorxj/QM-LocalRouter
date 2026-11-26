@@ -15,6 +15,7 @@ import (
 	"github.com/licorxj/localrouter/internal/accounts"
 	"github.com/licorxj/localrouter/internal/localcli"
 	"github.com/licorxj/localrouter/internal/models"
+	"github.com/licorxj/localrouter/internal/pluginhost"
 )
 
 // RegisterAccounts 注册账号中心端点。
@@ -114,6 +115,24 @@ func listAccounts(c *gin.Context, db *gorm.DB) {
 			cards = append(cards, accounts.AccountCard(&keys[i], &provider))
 		}
 	}
+	// echo: 前缀的 OCR 账号在 Python 侧由 EchoBird 本地存储聚合；Go 版先直接从库里的账号记录还原。
+	var echoKeys []models.ApiKey
+	_ = db.Where("oauth_profile <> '' AND alias LIKE 'echo:%'").Order("id ASC").Find(&echoKeys).Error
+	for i := range echoKeys {
+		var provider models.Provider
+		var card map[string]any
+		if db.First(&provider, echoKeys[i].ProviderID).Error == nil {
+			card = accounts.AccountCard(&echoKeys[i], &provider)
+		} else {
+			card = accounts.AccountCard(&echoKeys[i], nil)
+		}
+		card["identity"] = strings.TrimPrefix(echoKeys[i].Alias, "echo:")
+		cards = append(cards, card)
+	}
+
+	// 插件账号（WorkBuddy / Claude Desktop / 豆包等）由插件引擎 accounts.saved 提供。
+	cards = append(cards, pluginhost.AllCards(accounts.AllLabels())...)
+
 	accounts.SortCards(cards)
 	c.JSON(http.StatusOK, gin.H{
 		"accounts": cards, "stale": false,

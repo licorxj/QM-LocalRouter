@@ -73,6 +73,15 @@ func Label(id string) string {
 	return id
 }
 
+// AllLabels 返回平台 id -> 显示名（供插件账号卡片复用）。
+func AllLabels() map[string]string {
+	out := map[string]string{}
+	for id, p := range byID {
+		out[id] = p.Label
+	}
+	return out
+}
+
 // Catalog 生成 /api/accounts/platforms 的平台目录。
 func Catalog(counts map[string]int) map[string]any {
 	items := make([]map[string]any, 0, len(platforms))

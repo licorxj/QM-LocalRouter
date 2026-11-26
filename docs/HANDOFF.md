@@ -75,7 +75,7 @@
 | **OpenCode provider** | `internal/providers/opencode`（protocol/client） | 44 例黄金样本全绿；SSE 嵌套解包/sync 去重/工具感知/降级轮询；三处接入完成；待真实 opencode serve 端到端 |
 | **Cline provider** | `internal/providers/cline`（protocol/client） | 45 例黄金样本全绿；`Bearer workos:` + 指纹头 + 剥离 max_tokens + 免费通道强制 stream 聚合；三处接入完成；待真实 workos token 端到端 |
 | **本地 CLI 导入** | `internal/localcli` + `internal/crypto/zcode_blob.go` | 10 平台目录/六种凭据文件扫描/Fernet 入库/刷新 + ZCode enc:v1 AES-GCM 跨语言验证；Cline 浏览器授权可用 |
-| **账号接入中心** | `internal/accounts` + `routers/accounts.go` | 25 平台目录、账号卡片（无 token）；`/api/accounts` 与 `/api/cli/*` 已注册，前端页面可直接驱动 |
+| **账号接入中心** | `internal/accounts` + `internal/pluginhost` + `routers/accounts.go` | 25 平台目录、账号卡片（无 token）；原生 key + 插件引擎账号 + echo 账号聚合；`/api/accounts` 与 `/api/cli/*` 已注册 |
 | **OAuth 登录** | `internal/oauth` + `routers/oauth.go` | 内置 9 个 profile；PKCE/device/CodeBuddy + 自身 `/oauth/authorize`/`token`；`oauth_probe_headers` 已接；平台实弹待用户 |
 | **媒体代理** | `internal/forward/media.go` + `internal/routers/media.go` | embeddings/image/transcription/tts/video 全链；Gemini 转换复用 adapter；httptest 端到端通过 |
 | **多模型聚合** | `internal/routers/multi.go` | `/v1/multi/*` 串行 fan-out，策略/直连目标 + 流式首成功；httptest 验证通过 |
@@ -174,7 +174,7 @@ Y:\localrouter-go\
 | `providers.go` | `routers/providers.py` | ✅ CRUD；`/supported`、`/hot-providers` 占位 |
 | `api_keys.go` | `routers/api_keys.py` | ✅ CRUD + 批量测试；Qoder/ZCode/OpenCode/Cline 专用探测已接 |
 | `models_api.go` | `routers/models.py` | ✅ CRUD + fetch/sync + test；Qoder/ZCode/OpenCode/Cline 专用目录已接 |
-| `accounts.go` / `cli_import.go` | `routers/accounts.py` + `cli_import.py` | ✅ 账号页最小可用 + CLI 检测/导入/Cline 浏览器回调；额度/插件/EchoBird 账号待做 |
+| `accounts.go` / `cli_import.go` | `routers/accounts.py` + `cli_import.py` | ✅ 账号页 + CLI 检测/导入/Cline 浏览器回调；插件账号已通过 EchoBird 引擎桥接，额度抓取/签到未移植 |
 | `oauth.go` | `routers/oauth_flow.py` + `oauth_login.py` | ✅ 平台 OAuth + 自身授权服务器；PKCE/device/CodeBuddy 全链路单测通过 |
 | `media.go` | `routers/proxy.py` 媒体段 | ✅ 五类媒体端点（含 Gemini 转换与 multipart），501 桩已移除 |
 | `multi.go` | `routers/proxy.py` multi 段 | ✅ 多目标聚合 + 流式首成功，501 桩已移除 |
@@ -218,7 +218,7 @@ Y:\localrouter-go\
 | CLI 导入路由 | `routers/cli_import.py` | 372 |
 | 原生账号存储 | `services/native_accounts.py` | 1213（AES-256-GCM） |
 
-目前 `/api/accounts`、`/api/cli/*` 未注册，前端"账号接入"页会 404。
+目前 `/api/accounts`、`/api/cli/*` 均已注册；插件账号通过 `internal/pluginhost` 复用已安装的 EchoBird 账号引擎读取（60s 缓存），无需 Python 后端。
 
 ### P1 — 功能完整性
 

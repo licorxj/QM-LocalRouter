@@ -77,7 +77,8 @@
   - `internal/accounts`：25 个账号平台目录 + 账号卡片 DTO（无 token 泄露）
   - `internal/routers/cli_import.go`：`/api/cli/{platforms,detect,import,browser-start,callback,status,workbuddy/models,zcode/models}`；`internal/routers/accounts.go`：`/api/accounts`、`/platforms`、`/{key_id}/refresh`（catch-all 路由规避 Gin 静态段/通配符冲突）
   - main.go 已注册两处路由；前端 `frontend/dist` 已有页面，无需改前端
-- **未覆盖**（归入 T-07/T-11）：Amazon-Q/Antigravity/WorkBuddy/ZCode 浏览器授权轮询、EchoBird 原生账号（AES-GCM `enc:v1:hex` 另一套密钥）、额度抓取与签到、插件账号聚合
+  - 数据迁移后补齐账号聚合：`internal/pluginhost` 通过 EchoBird 引擎 stdin 握手 + `/operation` 调 `accounts.saved`，把 WorkBuddy/Claude Desktop/豆包等插件账号并入 `/api/accounts`（60s 缓存）；`echo:%` key 也从库中还原为账号卡片
+- **未覆盖**（归入 T-07/T-11）：Amazon-Q/Antigravity/WorkBuddy/ZCode 浏览器授权轮询、EchoBird 原生账号（AES-GCM `enc:v1:hex` 另一套密钥）、额度抓取与签到
 - **要点**：凭据入 `api_keys`，Fernet 密文与 Python 互解；`oauth_profile` 为平台 id，`alias=CLI-<platform>`（ZCode 为 `zcode:<email>`）
 
 ### T-06　WorkBuddy 接入后的回归 ✅（已完成，保留检查项）
