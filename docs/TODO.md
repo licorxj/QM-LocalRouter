@@ -28,6 +28,8 @@
 
 **2026-11-26 第四追加**：WorkBuddy 插件账号「获取模型列表」返回空数组——插件账号凭据在引擎内，`/v3/config` 匿名访问只给 `models:null`。已加 `catalogFromDB` 回退：`fetchCatalog` 在 WorkBuddy 插件账号拉取失败/空结果时，用该平台已登记的模型行生成目录（带 `already_added`）。复验 `POST /api/models/fetch/42` 返回 20 条模型。
 
+**2026-11-26 第五追加**：下游用 `huoshan-rixie` 报 404 `模型不存在`。根因不是策略缺失，而是 `resolveModel` 只试了 `Balancer.SelectRule` 选中的首条规则；该规则引用已删除模型 ID 2363，于是直接判定策略不存在。已改为从策略的全部有效规则中解析候选，陈旧规则在 `HandleCompletion` 回退循环里跳过。复验 `huoshan-rixie` 非流式 200 且有正文；新增 `TestResolveModelSkipsStaleStrategyRule` 回归。
+
 ---
 
 ## P0 — 主流程可用性（最高优先级）

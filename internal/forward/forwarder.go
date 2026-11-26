@@ -713,12 +713,10 @@ func resolveModel(db *gorm.DB, name string) (*models.Provider, *models.ModelRow,
 	}
 	var st models.Strategy
 	if err := db.Where("name = ? AND is_active = 1", name).First(&st).Error; err == nil {
-		if rule := balancer.SelectRule(db, &st, nil); rule != nil {
-			var p models.Provider
-			var m2 models.ModelRow
-			if db.First(&p, rule.ProviderID).Error == nil && db.First(&m2, rule.ModelID).Error == nil {
-				return &p, &m2, nil
-			}
+		// 不要因为某一条规则引用了已删除模型就判定整个策略不存在；
+		// 选出任意有效规则即可，HandleCompletion 会逐条回退。
+		if candidates := strategyCandidates(db, name); len(candidates) > 0 {
+			return candidates[0].Provider, candidates[0].Model, nil
 		}
 	}
 	cfg := settings.Get()
