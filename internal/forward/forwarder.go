@@ -475,8 +475,55 @@ func normalizeCompletion(data adapter.M, protocol, modelID string) adapter.M {
 	case "gemini":
 		return adapter.GeminiResponseToOpenai(data, modelID)
 	default:
+		// Kilo/Kilo 兼容上游常把思考内容放在 reasoning；对齐 OpenAI 常用的
+		// reasoning_content 字段，避免下游客户端把它当成空回复。
+		normalizeReasoning(data)
 		return data
 	}
+}
+
+func normalizeReasoning(data adapter.M) {
+	choices, _ := data["choices"].([]any)
+	for _, raw := range choices {
+		choice, ok := raw.(adapter.M)
+		if !ok {
+			continue
+		}
+		message, ok := choice["message"].(adapter.M)
+		if !ok {
+			continue
+		}
+		if _, exists := message["reasoning_content"]; !exists {
+			if v, ok := message["reasoning"]; ok {
+				message["reasoning_content"] = v
+			}
+		}
+	}
+}
+
+// completionHasContent 判断上游是否给出了正文或工具调用；只有思考内容视为空回复。
+func completionHasCompletionContent(data adapter.M) bool {
+	choices, _ := data["choices"].([]any)
+	for _, raw := range choices {
+		choice, ok := raw.(adapter.M)
+		if !ok {
+			continue
+		}
+		message, ok := choice["message"].(adapter.M)
+		if !ok {
+			continue
+		}
+		if s, ok := message["content"].(string); ok && strings.TrimSpace(s) != "" {
+			return true
+		}
+		if arr, ok := message["content"].([]any); ok && len(arr) > 0 {
+			return true
+		}
+		if tools, ok := message["tool_calls"].([]any); ok && len(tools) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // ProcessResponse 把 OpenAI completion 转成客户端要求的输出协议。
@@ -566,7 +613,8 @@ func HandleCompletion(c *gin.Context, db *gorm.DB, outputFormat string) {
 		}
 		res, err := ForwardOnce(c.Request.Context(), db, cand.Provider, cand.Model, key, plain, body, 0)
 		usedKey, usedModel = key, cand.Model
-		if err == nil && res.StatusCode < 400 {
+		if err == nil && res.StatusCode < 400 &&
+			(res.Completion == nil || completionHasCompletionContent(res.Completion)) {
 			result, lastErr = res, nil
 			keyhealth.RecordSuccess(key, db)
 			break
@@ -574,9 +622,13 @@ func HandleCompletion(c *gin.Context, db *gorm.DB, outputFormat string) {
 		if err != nil {
 			lastErr = err
 			keyhealth.RecordFailure(key, db, keyhealth.ClassifyError(err), truncate(err.Error(), 500), 0)
-		} else {
+		} else if res.StatusCode >= 400 {
 			lastErr = fmt.Errorf("HTTP %d: %s", res.StatusCode, truncate(string(res.Body), 200))
 			keyhealth.RecordFailure(key, db, keyhealth.ClassifyStatusCode(res.StatusCode), truncate(string(res.Body), 500), res.StatusCode)
+		} else {
+			// 上游 200 但只有 reasoning、没有正文：对下游等同失败，继续回退下一条规则。
+			lastErr = fmt.Errorf("empty_model_response")
+			keyhealth.RecordFailure(key, db, keyhealth.ClassifyError(lastErr), "empty_model_response", res.StatusCode)
 		}
 	}
 	if lastErr != nil || result == nil {
