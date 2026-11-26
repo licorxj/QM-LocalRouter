@@ -61,6 +61,19 @@ Docker：`docker build -t localrouter-go . && docker run -p 12003:12003 localrou
 - 同一把 `.encryption_key` / 同一个 `app_settings.json`：Fernet 密文双向可解。
 - 迁移期可随时切回 Python 版，数据无损。
 
+### 把 Python 版数据迁入 Go 版
+
+先停止两端进程，然后执行（Python 标准库即可，无需额外依赖）：
+
+```bat
+X:\ProgramData\Python312\python.exe -I scripts\migrate_python_data.py
+```
+
+脚本用 `sqlite3.Connection.backup()` 生成事务一致快照并复制到 `data/`；
+可用环境变量 `LOCALROUTER_PY_DATA` / `LOCALROUTER_DATA_DIR` 覆盖源/目标目录。
+迁移后启动 Go 版（默认 12003），`/api/providers`、`/api/providers/{id}/keys`
+已验证与 Python 源库记录数、Fernet 解密结果一致。
+
 ## 与 Python 版的差异
 
 | 项 | Python | Go |
