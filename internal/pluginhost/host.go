@@ -209,6 +209,35 @@ func min(a, b int) int {
 	return b
 }
 
+func (w *worker) rawCall(operation string, params map[string]any, timeout time.Duration) (int, string, []byte, error) {
+	defer func() { _ = w.cmd.Process.Kill() }()
+	client := &http.Client{
+		Timeout: timeout,
+		Transport: &http.Transport{
+			Proxy:       nil,
+			DialContext: (&net.Dialer{Timeout: 5 * time.Second}).DialContext,
+		},
+	}
+	body, _ := json.Marshal(map[string]any{"operation": operation, "params": params})
+	req, err := http.NewRequest(http.MethodPost,
+		fmt.Sprintf("http://127.0.0.1:%d/operation", w.port), strings.NewReader(string(body)))
+	if err != nil {
+		return 0, "", nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("authorization", w.secret)
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, "", nil, err
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
+	if err != nil {
+		return 0, "", nil, err
+	}
+	return resp.StatusCode, resp.Header.Get("Content-Type"), raw, nil
+}
+
 func (w *worker) call(operation string, params map[string]any) (any, error) {
 	defer func() { _ = w.cmd.Process.Kill() }()
 	client := &http.Client{

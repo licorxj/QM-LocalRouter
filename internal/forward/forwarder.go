@@ -29,6 +29,7 @@ import (
 	"github.com/licorxj/localrouter/internal/keyhealth"
 	"github.com/licorxj/localrouter/internal/models"
 	"github.com/licorxj/localrouter/internal/monitorbus"
+	"github.com/licorxj/localrouter/internal/pluginhost"
 	"github.com/licorxj/localrouter/internal/providers/cline"
 	"github.com/licorxj/localrouter/internal/providers/opencode"
 	"github.com/licorxj/localrouter/internal/providers/qoder"
@@ -131,6 +132,25 @@ func buildRequest(ctx context.Context, provider *models.Provider, model *models.
 
 // ForwardOnce 执行一次上游转发（非流式），返回原始响应 + 归一化的 OpenAI completion。
 func ForwardOnce(ctx context.Context, db *gorm.DB, provider *models.Provider, model *models.ModelRow, key *models.ApiKey, plainKey string, body adapter.M, strategyTimeout int) (*UpstreamResult, error) {
+	if app, accountID, ok := pluginAccountRef(key); ok {
+		timeout := time.Duration(strategyTimeout) * time.Second
+		if timeout <= 0 {
+			timeout = 180 * time.Second
+		}
+		status, _, raw, err := pluginhost.Proxy(app, accountID, model.ModelID, body, false, timeout)
+		if err != nil {
+			return nil, err
+		}
+		result := &UpstreamResult{StatusCode: status, Body: raw}
+		if status >= 200 && status < 400 {
+			var completion adapter.M
+			if json.Unmarshal(raw, &completion) == nil {
+				completion["model"] = model.ModelID
+				result.Completion = completion
+			}
+		}
+		return result, nil
+	}
 	if isWorkBuddy(provider, key) {
 		cred := wbCredential(key, plainKey)
 		region := workbuddy.ResolveRegion(cred, provider.BaseURL)
@@ -232,6 +252,9 @@ func ForwardOnce(ctx context.Context, db *gorm.DB, provider *models.Provider, mo
 // ForwardStream 执行一次上游转发（流式），把上游帧转成 OpenAI SSE 后写入 dst。
 // 返回 usage (prompt, completion) 与 error。
 func ForwardStream(ctx context.Context, dst io.Writer, provider *models.Provider, model *models.ModelRow, key *models.ApiKey, plainKey string, body adapter.M, strategyTimeout int) (int, int, error) {
+	if app, accountID, ok := pluginAccountRef(key); ok {
+		return pluginProxyStream(dst, app, accountID, model.ModelID, body, strategyTimeout)
+	}
 	if isWorkBuddy(provider, key) {
 		cred := wbCredential(key, plainKey)
 		region := workbuddy.ResolveRegion(cred, provider.BaseURL)
@@ -795,6 +818,52 @@ func randHex(n int) string {
 	}
 	return string(b)
 }
+
+// pluginProxyStream 把插件引擎 proxy 返回的 OpenAI SSE 原样转发给下游。
+func pluginProxyStream(dst io.Writer, application, accountID, modelID string, body adapter.M, strategyTimeout int) (int, int, error) {
+	timeout := time.Duration(strategyTimeout) * time.Second
+	if timeout <= 0 {
+		timeout = 180 * time.Second
+	}
+	status, _, raw, err := pluginhost.Proxy(application, accountID, modelID, body, true, timeout)
+	if err != nil {
+		return 0, 0, err
+	}
+	if status >= 400 {
+		writeSSE(dst, nil, strings.TrimSpace(string(raw)))
+		return 0, 0, nil
+	}
+	prompt, completion := 0, 0
+	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	for _, block := range strings.Split(text, "\n\n") {
+		for _, line := range strings.Split(block, "\n") {
+			line = strings.TrimSpace(line)
+			if !strings.HasPrefix(line, "data:") {
+				continue
+			}
+			payload := strings.TrimSpace(strings.TrimPrefix(line, "data:"))
+			if payload == "" {
+				continue
+			}
+			if payload != "[DONE]" {
+				var chunk adapter.M
+				if json.Unmarshal([]byte(payload), &chunk) == nil {
+					if u := asM(chunk["usage"]); u != nil {
+						if v := num(u["prompt_tokens"]); v > 0 {
+							prompt = v
+						}
+						if v := num(u["completion_tokens"]); v > 0 {
+							completion = v
+						}
+					}
+				}
+			}
+			writeSSE(dst, nil, payload)
+		}
+	}
+	return prompt, completion, nil
+}
+
 func writeSSE(dst io.Writer, flusher http.Flusher, data string) {
 	io.WriteString(dst, "data: "+data+"\n\n")
 	if flusher != nil {
@@ -828,6 +897,22 @@ func apiError(c *gin.Context, code int, detail string) {
 }
 
 // isWorkBuddy 判断 provider/key 是否为 WorkBuddy/CodeBuddy 原生账号。
+// pluginAccountRef 识别插件账号 key：凭据保存在插件引擎内，需走 proxy 中继。
+func pluginAccountRef(key *models.ApiKey) (string, string, bool) {
+	if key == nil || key.OAuthProfile == "" {
+		return "", "", false
+	}
+	alias := strings.TrimSpace(key.Alias)
+	if !strings.HasPrefix(alias, "plugin:") {
+		return "", "", false
+	}
+	accountID := strings.TrimSpace(strings.TrimPrefix(alias, "plugin:"))
+	if accountID == "" {
+		return "", "", false
+	}
+	return key.OAuthProfile, accountID, true
+}
+
 func isWorkBuddy(provider *models.Provider, key *models.ApiKey) bool {
 	if key == nil {
 		return false
