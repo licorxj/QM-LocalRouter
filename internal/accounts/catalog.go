@@ -25,8 +25,8 @@ type Platform struct {
 }
 
 var platforms = []Platform{
-	{"workbuddy", "WorkBuddy", "codebuddy.cn", "https://www.codebuddy.cn/work/", "browser", true, true, "workbuddy", "腾讯 CodeBuddy 国内版", "", true},
-	{"workbuddy-intl", "WorkBuddy AI", "workbuddy.ai", "https://www.workbuddy.ai/", "browser", true, false, "workbuddyai", "WorkBuddy 国际版", "", true},
+	{"workbuddy", "WorkBuddy", "codebuddy.cn", "https://www.codebuddy.cn/work/", "plugin", true, true, "workbuddy", "腾讯 CodeBuddy 国内版（插件账号引擎授权）", "echobird-community.workbuddy-accounts", true},
+	{"workbuddy-intl", "WorkBuddy AI", "workbuddy.ai", "https://www.workbuddy.ai/", "plugin", true, false, "workbuddyai", "WorkBuddy 国际版（插件账号引擎授权）", "echobird-community.workbuddy-accounts", true},
 	{"zcode", "ZCode · BigModel", "bigmodel.cn", "https://bigmodel.cn/glm-coding", "browser", true, false, "zcode", "z.ai / 智谱 GLM Coding Plan", "", true},
 	{"claude", "Claude Code", "claude.ai", "https://claude.ai/", "oauth", true, false, "claudecode", "Pro/Max 订阅 OAuth", "", true},
 	{"codex", "ChatGPT / Codex", "openai.com", "https://openai.com/", "oauth", true, false, "codex", "ChatGPT 订阅 OAuth", "", true},
@@ -63,6 +63,12 @@ var byID = func() map[string]Platform {
 // SupportedQuotaPlatforms 与 Python account_quota.SUPPORTED_QUOTA_PLATFORMS 一致。
 var SupportedQuotaPlatforms = []string{
 	"workbuddy", "workbuddy-intl", "zcode", "claude", "codex", "qoder", "qodercn",
+}
+
+// Get 返回平台目录项。
+func Get(id string) (Platform, bool) {
+	p, ok := byID[id]
+	return p, ok
 }
 
 // Label 返回平台显示名；未知平台原样返回 id。

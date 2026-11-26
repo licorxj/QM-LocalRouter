@@ -140,6 +140,10 @@ func RegisterOAuth(r *gin.Engine, db *gorm.DB) {
 				c.JSON(http.StatusOK, gin.H{"status": "expired"})
 				return
 			}
+			if cli.Flow == "cli-zcode" {
+				c.JSON(http.StatusOK, localcli.PollZCodeSession(db, id))
+				return
+			}
 			c.JSON(http.StatusOK, gin.H{
 				"status": cli.Status, "key_id": cli.KeyID, "error": cli.Error,
 			})

@@ -56,8 +56,10 @@ func RegisterPeripherals(r *gin.Engine, db *gorm.DB) {
 		c.Header("Connection", "keep-alive")
 		events, unsubscribe := monitorbus.Subscribe()
 		defer unsubscribe()
-		keepAlive := time.NewTicker(30 * time.Second)
+		keepAlive := time.NewTicker(10 * time.Second)
 		defer keepAlive.Stop()
+		_, _ = io.WriteString(c.Writer, ": connected\n\n")
+		c.Writer.Flush()
 		c.Stream(func(w io.Writer) bool {
 			select {
 			case <-c.Request.Context().Done():

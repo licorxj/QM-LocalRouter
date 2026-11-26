@@ -3,11 +3,9 @@
 package routers
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
 	"sync"
@@ -16,7 +14,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"github.com/licorxj/localrouter/internal/adapter"
 	"github.com/licorxj/localrouter/internal/crypto"
+	"github.com/licorxj/localrouter/internal/forward"
 	"github.com/licorxj/localrouter/internal/knownmodels"
 	"github.com/licorxj/localrouter/internal/models"
 	"github.com/licorxj/localrouter/internal/providers/cline"
@@ -524,7 +524,7 @@ func RegisterModels(r *gin.Engine, db *gorm.DB) {
 		if provider == nil {
 			return
 		}
-		ok, msg, latency := probeModel(provider, &m, key)
+		ok, msg, latency := probeModel(db, provider, &m, key)
 		m.Status = "inactive"
 		if ok {
 			m.Status = "active"
@@ -557,7 +557,7 @@ func RegisterModels(r *gin.Engine, db *gorm.DB) {
 			go func(i int) {
 				defer wg.Done()
 				sem <- struct{}{}
-				ok, msg, latency := probeModel(&provider, &ms[i], key)
+				ok, msg, latency := probeModel(db, &provider, &ms[i], key)
 				results[i] = gin.H{"model_id": ms[i].ModelID, "success": ok, "message": msg, "latency_ms": latency}
 				<-sem
 			}(i)
@@ -607,36 +607,27 @@ func providerWithKeyByID(db *gorm.DB, id int, c *gin.Context) (*models.Provider,
 }
 
 // probeModel 轻量探测：向 base_url 发一个最小 chat 请求（对齐 Python _probe_model）。
-func probeModel(provider *models.Provider, m *models.ModelRow, key *models.ApiKey) (bool, string, int) {
+func probeModel(db *gorm.DB, provider *models.Provider, m *models.ModelRow, key *models.ApiKey) (bool, string, int) {
+	// 走与真实对话完全一致的转发链路（含 WorkBuddy/Qoder/ZCode/OpenCode/Cline
+	// 等非标准协议分支），避免测试成功但对话失败。
 	plain := ""
 	if key != nil {
 		plain, _ = crypto.DecryptValue(key.KeyValue)
 	}
-	payload, _ := json.Marshal(gin.H{
-		"model": m.ModelID, "max_tokens": 1, "messages": []gin.H{{"role": "user", "content": "hi"}},
-	})
-	req, err := http.NewRequest(http.MethodPost,
-		strings.TrimRight(provider.BaseURL, "/")+"/chat/completions", bytes.NewReader(payload))
-	if err != nil {
-		return false, err.Error(), 0
-	}
-	req.Header.Set("Content-Type", "application/json")
-	if plain != "" && provider.AuthType != "none" {
-		req.Header.Set("Authorization", "Bearer "+plain)
+	body := adapter.M{
+		"model": m.ModelID, "max_tokens": 1,
+		"messages": []any{adapter.M{"role": "user", "content": "hi"}},
 	}
 	start := time.Now()
-	client := &http.Client{Timeout: 15 * time.Second}
-	resp, err := client.Do(req)
-	latency := time.Since(start).Milliseconds()
+	result, err := forward.ForwardOnce(context.Background(), db, provider, m, key, plain, body, 0)
+	latency := int(time.Since(start).Milliseconds())
 	if err != nil {
-		return false, truncateStr(err.Error(), 200), int(latency)
+		return false, truncateStr(err.Error(), 200), latency
 	}
-	defer resp.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-	if resp.StatusCode == 200 {
-		return true, "OK", int(latency)
+	if result.StatusCode >= 400 {
+		return false, truncateStr(fmt.Sprintf("HTTP %d: %s", result.StatusCode, truncate(string(result.Body), 160)), 200), latency
 	}
-	return false, truncateStr(fmt.Sprintf("HTTP %d: %s", resp.StatusCode, string(body)), 200), int(latency)
+	return true, "OK", latency
 }
 
 func applyModelUpdate(m *models.ModelRow, in map[string]any) {

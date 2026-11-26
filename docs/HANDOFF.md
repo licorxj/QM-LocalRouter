@@ -4,6 +4,9 @@
 > 项目位置：`Y:\localrouter-go`（独立 git 仓库，基线 commit `429451a`）  
 > 原 Python 项目：`Y:\ApiRouteManeger`（**未做任何修改**）  
 > 产出物：单个 `localrouter.exe`，32MB，前端已用 `go:embed` 编入二进制
+>
+> **2026-11-26 QA**：模型测试 / Key 测试 / 对话测试 / 日志监控 / 账号添加已逐项复现并修复，详见 `TODO.md` 顶部 QA 表。
+> 关键变化：Key 路由补 `/api` 前缀、模型测试走真实转发链路、策略失败逐规则回退、SSE 立即 connected、账号登录补齐 oauth/plugin/Cline/ZCode。
 
 ---
 

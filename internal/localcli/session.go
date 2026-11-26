@@ -21,15 +21,18 @@ const sessionTTL = 10 * time.Minute
 
 // Session 是浏览器授权回调的临时会话（不做数据库持久化，与 Python 一致）。
 type Session struct {
-	ID          string
-	ProviderID  int
-	PlatformID  string
-	Flow        string
-	RedirectURI string
-	Status      string
-	KeyID       int
-	Error       string
-	CreatedAt   time.Time
+	ID           string
+	ProviderID   int
+	PlatformID   string
+	Flow         string
+	RedirectURI  string
+	Status       string
+	KeyID        int
+	Error        string
+	PollToken    string
+	FlowID       string
+	AuthorizeURL string
+	CreatedAt    time.Time
 }
 
 var (

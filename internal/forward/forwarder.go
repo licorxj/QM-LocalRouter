@@ -521,11 +521,6 @@ func HandleCompletion(c *gin.Context, db *gorm.DB, outputFormat string) {
 		apiError(c, http.StatusNotFound, err.Error())
 		return
 	}
-	key, plain, err := pickKey(db, provider)
-	if err != nil {
-		apiError(c, http.StatusServiceUnavailable, err.Error())
-		return
-	}
 	isStream := asBool(body["stream"])
 	outProto := outputFormat
 	if outProto == "openai" {
@@ -533,6 +528,11 @@ func HandleCompletion(c *gin.Context, db *gorm.DB, outputFormat string) {
 	}
 
 	if isStream {
+		key, plain, err := pickKey(db, provider)
+		if err != nil {
+			apiError(c, http.StatusServiceUnavailable, err.Error())
+			return
+		}
 		c.Header("Content-Type", "text/event-stream; charset=utf-8")
 		c.Header("Cache-Control", "no-cache")
 		c.Header("X-Accel-Buffering", "no")
@@ -547,25 +547,77 @@ func HandleCompletion(c *gin.Context, db *gorm.DB, outputFormat string) {
 		return
 	}
 
-	result, err := ForwardOnce(c.Request.Context(), db, provider, model, key, plain, body, 0)
-	if err != nil {
-		writeLog(db, provider.ID, key.ID, model.ModelID, string(raw), false, 502, err.Error(), 0, 0)
-		keyhealth.RecordFailure(key, db, keyhealth.ClassifyError(err), truncate(err.Error(), 500), 0)
-		apiError(c, http.StatusBadGateway, "上游请求失败: "+err.Error())
+	// 策略名可命中多条规则：逐条回退，避免首条规则凭据失效就整次请求失败。
+	candidates := strategyCandidates(db, modelName)
+	if len(candidates) == 0 {
+		candidates = []routeCandidate{{Provider: provider, Model: model}}
+	}
+	var (
+		result    *UpstreamResult
+		usedKey   *models.ApiKey
+		usedModel *models.ModelRow
+		lastErr   error
+	)
+	for _, cand := range candidates {
+		key, plain, err := pickKey(db, cand.Provider)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		res, err := ForwardOnce(c.Request.Context(), db, cand.Provider, cand.Model, key, plain, body, 0)
+		usedKey, usedModel = key, cand.Model
+		if err == nil && res.StatusCode < 400 {
+			result, lastErr = res, nil
+			keyhealth.RecordSuccess(key, db)
+			break
+		}
+		if err != nil {
+			lastErr = err
+			keyhealth.RecordFailure(key, db, keyhealth.ClassifyError(err), truncate(err.Error(), 500), 0)
+		} else {
+			lastErr = fmt.Errorf("HTTP %d: %s", res.StatusCode, truncate(string(res.Body), 200))
+			keyhealth.RecordFailure(key, db, keyhealth.ClassifyStatusCode(res.StatusCode), truncate(string(res.Body), 500), res.StatusCode)
+		}
+	}
+	if lastErr != nil || result == nil {
+		msg := "所有候选上游均不可用"
+		if lastErr != nil {
+			msg = lastErr.Error()
+		}
+		writeLog(db, usedModelID(usedKey, usedModel), keyID(usedKey), modelIDOf(usedModel), string(raw), false, 502, msg, 0, 0)
+		apiError(c, http.StatusBadGateway, "上游请求失败: "+msg)
 		return
 	}
-	if result.StatusCode >= 400 {
-		writeLog(db, provider.ID, key.ID, model.ModelID, string(raw), false, result.StatusCode, truncate(string(result.Body), 500), 0, 0)
-		keyhealth.RecordFailure(key, db, keyhealth.ClassifyStatusCode(result.StatusCode), truncate(string(result.Body), 500), result.StatusCode)
-		c.Data(result.StatusCode, "application/json", result.Body)
-		return
-	}
-	keyhealth.RecordSuccess(key, db)
-	out := ProcessResponse(result.Completion, outProto, model.ModelID)
+	out := ProcessResponse(result.Completion, outProto, usedModel.ModelID)
 	usage := asM(out["usage"])
-	writeLog(db, provider.ID, key.ID, model.ModelID, string(raw), false, http.StatusOK, "", num(usage["prompt_tokens"]), num(usage["completion_tokens"]))
+	writeLog(db, usedModel.ProviderID, usedKey.ID, usedModel.ModelID, string(raw), false,
+		http.StatusOK, "", num(usage["prompt_tokens"]), num(usage["completion_tokens"]))
 	respBody, _ := json.Marshal(out)
 	c.Data(http.StatusOK, "application/json", respBody)
+}
+
+func usedModelID(key *models.ApiKey, m *models.ModelRow) int {
+	if m != nil {
+		return m.ProviderID
+	}
+	if key != nil {
+		return key.ProviderID
+	}
+	return 0
+}
+
+func keyID(key *models.ApiKey) int {
+	if key == nil {
+		return 0
+	}
+	return key.ID
+}
+
+func modelIDOf(m *models.ModelRow) string {
+	if m == nil {
+		return ""
+	}
+	return m.ModelID
 }
 
 // resolveModel 解析模型名：models 表 → "平台/模型" 直连 → 策略 → 默认平台。
@@ -602,6 +654,34 @@ func resolveModel(db *gorm.DB, name string) (*models.Provider, *models.ModelRow,
 		}
 	}
 	return nil, nil, fmt.Errorf("模型 %q 不存在，且未配置默认平台", name)
+}
+
+// routeCandidate 是一条策略规则解析出的 (平台, 模型) 组合。
+type routeCandidate struct {
+	Provider *models.Provider
+	Model    *models.ModelRow
+}
+
+// strategyCandidates 返回策略的全部启用规则（按规则 id 顺序），供失败回退。
+func strategyCandidates(db *gorm.DB, name string) []routeCandidate {
+	var st models.Strategy
+	if db.Where("name = ? AND is_active = 1", name).First(&st).Error != nil {
+		return nil
+	}
+	var rules []models.StrategyRule
+	if db.Where("strategy_id = ? AND is_active = 1", st.ID).Order("id ASC").Find(&rules).Error != nil {
+		return nil
+	}
+	out := make([]routeCandidate, 0, len(rules))
+	for _, rule := range rules {
+		var p models.Provider
+		var m models.ModelRow
+		if db.First(&p, rule.ProviderID).Error != nil || db.First(&m, rule.ModelID).Error != nil {
+			continue
+		}
+		out = append(out, routeCandidate{Provider: &p, Model: &m})
+	}
+	return out
 }
 
 func pickKey(db *gorm.DB, p *models.Provider) (*models.ApiKey, string, error) {

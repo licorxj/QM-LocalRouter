@@ -6,6 +6,22 @@
 
 ---
 
+## 2026-11-26　五项功能 QA 修复（已完成）
+
+用户反馈"模型测试 / Key 测试 / 对话测试 / 日志监控 / 账号添加全部失败"，逐项复现后修复：
+
+| 功能 | 根因 | 修复 |
+|---|---|---|
+| Key 测试 | `api_keys.go` 部分路由漏 `/api` 前缀，前端调用 404 | 双注册 `/api/...` 与旧路径，key test/test-all/CRUD 全部 200 |
+| 模型测试 | 裸 HTTP 探测绕开逆向 provider 协议 | `probeModel` 改为复用 `forward.ForwardOnce` 真实链路 |
+| 对话测试 | 策略只试首条规则（WorkBuddy 凭据失效）即 502 | 非流式按策略全部规则逐条回退；`ds-flash` 已实测 200 |
+| 日志监控 | SSE 无初始报文，30s 才有心跳 | 立即下发 `: connected`，心跳缩到 10s |
+| 账号添加 | 无 login 端点；插件账号引擎未接登录 | 补齐 oauth / plugin / Cline / ZCode 登录分派；WorkBuddy/WorkBuddy AI 走插件引擎授权；echo 平台返回明确未移植说明 |
+
+新增回归测试：`internal/routers/qa_regression_test.go`（Key 前缀别名 + OAuth 登录端点）；`go test ./...` 与 `go vet ./...` 全绿。
+
+---
+
 ## P0 — 主流程可用性（最高优先级）
 
 ### T-01　Qoder / QoderCN provider ✅（代码完成，待真实账号端到端）

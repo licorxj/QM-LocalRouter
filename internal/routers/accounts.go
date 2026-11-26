@@ -15,6 +15,7 @@ import (
 	"github.com/licorxj/localrouter/internal/accounts"
 	"github.com/licorxj/localrouter/internal/localcli"
 	"github.com/licorxj/localrouter/internal/models"
+	"github.com/licorxj/localrouter/internal/oauth"
 	"github.com/licorxj/localrouter/internal/pluginhost"
 )
 
@@ -55,6 +56,10 @@ func accountsDispatch(c *gin.Context, db *gorm.DB) {
 			return
 		}
 	case "zcode":
+		if len(parts) == 2 && parts[1] == "login" && c.Request.Method == http.MethodPost {
+			startAccountLogin(c, db, "zcode")
+			return
+		}
 		if len(parts) >= 2 && parts[1] == "status" && c.Request.Method == http.MethodGet {
 			c.JSON(http.StatusOK, gin.H{"installed": false, "node_ready": false, "message": "ZCode 签到未移植"})
 			return
@@ -65,6 +70,10 @@ func accountsDispatch(c *gin.Context, db *gorm.DB) {
 			return
 		}
 	case "qoder":
+		if len(parts) == 2 && parts[1] == "login" && c.Request.Method == http.MethodPost {
+			apiError(c, http.StatusBadRequest, "Qoder 原生登录未移植到 Go 版，请在平台管理页使用 CLI 凭据导入")
+			return
+		}
 		if len(parts) >= 3 && parts[1] == "cli" {
 			if parts[2] == "scan" && c.Request.Method == http.MethodGet {
 				c.JSON(http.StatusOK, []any{})
@@ -74,6 +83,69 @@ func accountsDispatch(c *gin.Context, db *gorm.DB) {
 				apiError(c, http.StatusBadRequest, "Qoder CLI 导入需 EchoBird 本机解密，请在平台页使用浏览器授权")
 				return
 			}
+		}
+	case "plugin-login":
+		if len(parts) >= 2 {
+			if len(parts) == 2 && c.Request.Method == http.MethodGet {
+				result := pluginhost.PollLogin(parts[1])
+				if result["status"] == "success" {
+					app := strOr(result["application"], "")
+					if account, ok := result["account"].(map[string]any); ok {
+						result["account"] = pluginhost.Card(app, accounts.Label(app), account)
+					}
+				}
+				c.JSON(http.StatusOK, result)
+				return
+			}
+			if len(parts) == 3 && parts[2] == "cancel" && c.Request.Method == http.MethodPost {
+				pluginhost.CancelLogin(parts[1])
+				c.JSON(http.StatusOK, gin.H{"ok": true})
+				return
+			}
+		}
+	case "echo-login":
+		if len(parts) >= 2 {
+			c.JSON(http.StatusOK, gin.H{"status": "expired", "error": "EchoBird 原生登录未移植到 Go 版"})
+			return
+		}
+	case "plugin":
+		if len(parts) >= 4 {
+			app, accountID, action := parts[1], parts[2], parts[3]
+			op := ""
+			if action == "refresh" || action == "claim" {
+				op = "account." + action
+			}
+			if op != "" && c.Request.Method == http.MethodPost {
+				data, err := pluginhost.AccountOperation(app, op, accountID)
+				if err != nil {
+					apiError(c, http.StatusBadGateway, err.Error())
+					return
+				}
+				c.JSON(http.StatusOK, data)
+				return
+			}
+			if action == "" && c.Request.Method == http.MethodDelete {
+				_, err := pluginhost.AccountOperation(app, "account.remove", accountID)
+				if err != nil {
+					apiError(c, http.StatusBadGateway, err.Error())
+					return
+				}
+				c.JSON(http.StatusOK, gin.H{"ok": true})
+				return
+			}
+		}
+	case "echo":
+		apiError(c, http.StatusBadRequest, "EchoBird 原生账号操作未移植到 Go 版")
+		return
+	case "sync-model-groups":
+		if c.Request.Method == http.MethodPost {
+			c.JSON(http.StatusOK, gin.H{"synced": 0, "message": "账号模型组同步未移植"})
+			return
+		}
+	default:
+		if len(parts) == 2 && parts[1] == "login" && c.Request.Method == http.MethodPost {
+			startAccountLogin(c, db, parts[0])
+			return
 		}
 	}
 
@@ -159,4 +231,79 @@ func refreshAccount(c *gin.Context, db *gorm.DB, keyID int) {
 		p = &provider
 	}
 	c.JSON(http.StatusOK, accounts.AccountCard(&key, p))
+}
+
+func strOr(v any, def string) string {
+	if s, ok := v.(string); ok && s != "" {
+		return s
+	}
+	return def
+}
+
+// accountProviderID 复用或创建 OAuth/CLI 登录用的平台记录。
+func accountProviderID(db *gorm.DB, platform accounts.Platform) int {
+	var provider models.Provider
+	if db.Where("auth_type = ? OR name = ?", platform.ID, platform.Label).First(&provider).Error == nil {
+		return provider.ID
+	}
+	provider = models.Provider{
+		Name: platform.Label + " (Account)", Protocol: "openai",
+		AuthType: platform.ID, Description: "Account login provider: " + platform.ID, IsActive: true,
+	}
+	_ = db.Create(&provider).Error
+	return provider.ID
+}
+
+// startAccountLogin 对应 Python accounts.start_login：按平台 kind 分派到
+// 插件账号引擎 / OAuth profile / 本地 CLI 浏览器授权。
+func startAccountLogin(c *gin.Context, db *gorm.DB, platformID string) {
+	platform, ok := accounts.Get(platformID)
+	if !ok {
+		apiError(c, http.StatusNotFound, "未知平台: "+platformID)
+		return
+	}
+	withMeta := func(flow map[string]any) {
+		flow["platform"] = platformID
+		flow["label"] = platform.Label
+		c.JSON(http.StatusOK, flow)
+	}
+	switch platform.Kind {
+	case "plugin":
+		app := platform.Icon
+		if app == "" {
+			app = platformID
+		}
+		flow, err := pluginhost.StartLogin(app)
+		if err != nil {
+			apiError(c, http.StatusBadGateway, err.Error())
+			return
+		}
+		flow["flow"] = "plugin-" + app
+		withMeta(flow)
+	case "oauth":
+		flow, err := oauth.StartSession(accountProviderID(db, platform), platformID)
+		if err != nil {
+			apiError(c, http.StatusBadRequest, err.Error())
+			return
+		}
+		withMeta(flow)
+	case "browser":
+		providerID := accountProviderID(db, platform)
+		switch platformID {
+		case "cline":
+			withMeta(localcli.StartClineSession(providerID))
+		case "zcode":
+			flow, err := localcli.StartZCodeSession(providerID)
+			if err != nil {
+				apiError(c, http.StatusBadGateway, err.Error())
+				return
+			}
+			withMeta(flow)
+		default:
+			apiError(c, http.StatusBadRequest,
+				"平台 '"+platformID+"' 的浏览器授权需在平台管理页导入 CLI 凭据；Go 版暂未提供该平台的在线登录")
+		}
+	default:
+		apiError(c, http.StatusBadRequest, "该平台暂未支持在线接入")
+	}
 }

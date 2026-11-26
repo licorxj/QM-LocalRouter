@@ -76,7 +76,16 @@ func defaultInt(n, def int) int {
 
 // RegisterApiKeys 注册 /api 键管理端点。
 func RegisterApiKeys(r *gin.Engine, db *gorm.DB) {
-	r.GET("/api/providers/:id/keys", func(c *gin.Context) {
+	// 历史兼容：部分路由最初注册时漏了 /api 前缀，前端一律使用 /api/...。
+	// 这里双注册，保证前端契约与旧调用方都不破。
+	reg := func(method, path string, h gin.HandlerFunc) {
+		r.Handle(method, path, h)
+		if !strings.HasPrefix(path, "/api/") {
+			r.Handle(method, "/api"+path, h)
+		}
+	}
+
+	reg(http.MethodGet, "/api/providers/:id/keys", func(c *gin.Context) {
 		var keys []models.ApiKey
 		if err := db.Where("provider_id = ?", c.Param("id")).Order("id ASC").Find(&keys).Error; err != nil {
 			apiError(c, http.StatusInternalServerError, err.Error())
@@ -89,7 +98,7 @@ func RegisterApiKeys(r *gin.Engine, db *gorm.DB) {
 		c.JSON(http.StatusOK, out)
 	})
 
-	r.POST("/api-keys", func(c *gin.Context) {
+	reg(http.MethodPost, "/api-keys", func(c *gin.Context) {
 		var in struct {
 			ProviderID int    `json:"provider_id"`
 			KeyValue   string `json:"key_value" binding:"max=500"`
@@ -118,7 +127,7 @@ func RegisterApiKeys(r *gin.Engine, db *gorm.DB) {
 		c.JSON(http.StatusCreated, keyToOut(&key))
 	})
 
-	r.POST("/providers/:id/keys/batch", func(c *gin.Context) {
+	reg(http.MethodPost, "/providers/:id/keys/batch", func(c *gin.Context) {
 		var provider models.Provider
 		if err := db.First(&provider, c.Param("id")).Error; err != nil {
 			apiError(c, http.StatusNotFound, "Provider not found")
@@ -202,7 +211,7 @@ func RegisterApiKeys(r *gin.Engine, db *gorm.DB) {
 		c.JSON(http.StatusCreated, gin.H{"created": created, "duplicates": duplicates})
 	})
 
-	r.PUT("/api-keys/:keyID", func(c *gin.Context) {
+	reg(http.MethodPut, "/api-keys/:keyID", func(c *gin.Context) {
 		var key models.ApiKey
 		if err := db.First(&key, c.Param("keyID")).Error; err != nil {
 			apiError(c, http.StatusNotFound, "API Key not found")
@@ -237,7 +246,7 @@ func RegisterApiKeys(r *gin.Engine, db *gorm.DB) {
 		c.JSON(http.StatusOK, keyToOut(&key))
 	})
 
-	r.DELETE("/api-keys/:keyID", func(c *gin.Context) {
+	reg(http.MethodDelete, "/api-keys/:keyID", func(c *gin.Context) {
 		var key models.ApiKey
 		if err := db.First(&key, c.Param("keyID")).Error; err != nil {
 			apiError(c, http.StatusNotFound, "API Key not found")
@@ -247,17 +256,17 @@ func RegisterApiKeys(r *gin.Engine, db *gorm.DB) {
 		c.Status(http.StatusNoContent)
 	})
 
-	r.DELETE("/providers/:id/keys/invalid", func(c *gin.Context) {
+	reg(http.MethodDelete, "/providers/:id/keys/invalid", func(c *gin.Context) {
 		res := db.Where("provider_id = ? AND status IN ?", c.Param("id"),
 			[]string{"inactive", "expired", "rate_limited"}).Delete(&models.ApiKey{})
 		c.JSON(http.StatusOK, gin.H{"deleted": res.RowsAffected})
 	})
 
-	r.POST("/providers/:id/keys/test-all", func(c *gin.Context) {
+	reg(http.MethodPost, "/providers/:id/keys/test-all", func(c *gin.Context) {
 		testAllKeys(c, db)
 	})
 
-	r.POST("/providers/:id/keys/recover", func(c *gin.Context) {
+	reg(http.MethodPost, "/providers/:id/keys/recover", func(c *gin.Context) {
 		now := types.Now()
 		res := db.Model(&models.ApiKey{}).
 			Where("provider_id = ? AND status IN ?", c.Param("id"), []string{"inactive", "rate_limited"}).
@@ -268,7 +277,7 @@ func RegisterApiKeys(r *gin.Engine, db *gorm.DB) {
 		c.JSON(http.StatusOK, gin.H{"recovered": res.RowsAffected})
 	})
 
-	r.POST("/api-keys/:keyID/test", func(c *gin.Context) {
+	reg(http.MethodPost, "/api-keys/:keyID/test", func(c *gin.Context) {
 		var key models.ApiKey
 		if err := db.First(&key, c.Param("keyID")).Error; err != nil {
 			apiError(c, http.StatusNotFound, "API Key not found")
