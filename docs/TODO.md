@@ -22,6 +22,8 @@
 
 **2026-11-26 追加**：下游调用 `codefree` 报 `empty_model_response`。复现发现首条 Kilo 免费规则在 `max_tokens=32` 时只返回 reasoning、`content=null`，Go 把 200 判为成功。已修：空正文（无 content/tool_calls）视为失败并继续回退策略后续规则；`reasoning` 同时归一为 `reasoning_content`。复验 `codefree` 200 且有正文（提交 `766c73f`）。
 
+**2026-11-26 再追加**：组合路由页「测试 / 测试全部」原先 404 —— 前端调用 `/api/strategies/{id}/test`、`/test-rules`、`/rules/{ruleID}/test`，Go 只实现了 CRUD。已补齐三条端点：复用 `ForwardOnce` 真实转发链路并发探测（上限 5）、回写模型状态、单条测试失败回退。`huoshan-rixie` 复验 200：7 条中 4 条通过，3 条失败均为规则引用了已删除的模型 ID（2363/2357/2358），属数据陈旧而非接口故障。
+
 ---
 
 ## P0 — 主流程可用性（最高优先级）

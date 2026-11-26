@@ -60,6 +60,23 @@ func TestKeyTestAPIPrefixAlias(t *testing.T) {
 	}
 }
 
+func TestStrategyTestEndpointsRegistered(t *testing.T) {
+	_, db, _, _ := setupQARouter(t)
+	s := models.Strategy{Name: "qa-strategy", IsActive: true, Timeout: 5}
+	_ = db.Create(&s).Error
+	r := gin.New()
+	RegisterStrategies(r, db)
+	for _, path := range []string{
+		"/api/strategies/" + strconv.Itoa(s.ID) + "/test-rules",
+		"/api/strategies/" + strconv.Itoa(s.ID) + "/test",
+	} {
+		w := doJSONRequest(r, http.MethodPost, path, "{}")
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s -> %d %s", path, w.Code, w.Body.String())
+		}
+	}
+}
+
 func TestAccountLoginEndpoints(t *testing.T) {
 	r, _, _, _ := setupQARouter(t)
 	for _, platform := range []string{"claude", "codex", "github-copilot"} {

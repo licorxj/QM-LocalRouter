@@ -3,11 +3,20 @@
 package routers
 
 import (
+	"context"
+	"fmt"
 	"net/http"
+	"strings"
+	"sync"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"github.com/licorxj/localrouter/internal/adapter"
+	"github.com/licorxj/localrouter/internal/balancer"
+	"github.com/licorxj/localrouter/internal/crypto"
+	"github.com/licorxj/localrouter/internal/forward"
 	"github.com/licorxj/localrouter/internal/models"
 	"github.com/licorxj/localrouter/internal/types"
 )
@@ -37,7 +46,7 @@ func strategyOut(db *gorm.DB, s *models.Strategy, rules []models.StrategyRule) g
 	return gin.H{
 		"id": s.ID, "name": s.Name, "description": s.Description,
 		"lb_strategy": s.LBStrategy, "key_strategy": defaultStr(s.KeyStrategy, "round_robin"),
-		"key_switch_mode": defaultStr(s.KeySwitchMode, "none"),
+		"key_switch_mode":   defaultStr(s.KeySwitchMode, "none"),
 		"key_rpm_threshold": s.KeyRPMThreshold, "key_count_threshold": s.KeyCountThreshold,
 		"rule_token_threshold": s.RuleTokenThreshold, "rule_token_period": defaultStr(s.RuleTokenPeriod, "per_day"),
 		"is_active": s.IsActive, "timeout": s.Timeout, "retry_count": s.RetryCount,
@@ -117,9 +126,9 @@ func RegisterStrategies(r *gin.Engine, db *gorm.DB) {
 		}
 		s := models.Strategy{
 			Name: in.Name, Description: in.Description,
-			LBStrategy: defaultStr(in.LBStrategy, "round_robin"),
-			KeyStrategy: defaultStr(in.KeyStrategy, "round_robin"),
-			KeySwitchMode: defaultStr(in.KeySwitchMode, "none"),
+			LBStrategy:      defaultStr(in.LBStrategy, "round_robin"),
+			KeyStrategy:     defaultStr(in.KeyStrategy, "round_robin"),
+			KeySwitchMode:   defaultStr(in.KeySwitchMode, "none"),
 			KeyRPMThreshold: in.KeyRPMThreshold, KeyCountThreshold: in.KeyCountThreshold,
 			IsActive: true, Timeout: in.Timeout, RetryCount: in.RetryCount,
 		}
@@ -298,6 +307,182 @@ func RegisterStrategies(r *gin.Engine, db *gorm.DB) {
 		db.Delete(&r)
 		c.Status(http.StatusNoContent)
 	})
+
+	// ---- 策略测试（前端「测试」/「测试全部」）----
+	g.POST("/:strategyID/test", func(c *gin.Context) {
+		var s models.Strategy
+		if err := db.First(&s, c.Param("strategyID")).Error; err != nil {
+			apiError(c, http.StatusNotFound, "Strategy not found")
+			return
+		}
+		rules := rulesFor(db, s.ID)
+		active := make([]*models.StrategyRule, 0, len(rules))
+		for i := range rules {
+			if rules[i].IsActive {
+				active = append(active, &rules[i])
+			}
+		}
+		if len(active) == 0 {
+			c.JSON(http.StatusOK, gin.H{"success": false, "message": "No available rules", "latency_ms": 0})
+			return
+		}
+		if preferred := balancer.SelectRule(db, &s, nil); preferred != nil {
+			for i, rule := range active {
+				if rule.ID == preferred.ID {
+					active[0], active[i] = active[i], active[0]
+					break
+				}
+			}
+		}
+		var ok bool
+		var msg, providerName, modelName string
+		var latency int
+		for _, rule := range active {
+			ok, msg, latency, providerName, modelName = testStrategyRule(db, rule, s.Timeout)
+			if ok {
+				break
+			}
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"success": ok, "message": msg, "latency_ms": latency,
+			"provider_used": providerName, "model_used": modelName,
+		})
+	})
+
+	g.POST("/:strategyID/test-rules", func(c *gin.Context) {
+		var s models.Strategy
+		if err := db.First(&s, c.Param("strategyID")).Error; err != nil {
+			apiError(c, http.StatusNotFound, "Strategy not found")
+			return
+		}
+		var rules []models.StrategyRule
+		db.Where("strategy_id = ?", s.ID).Order("priority ASC, id ASC").Find(&rules)
+		if len(rules) == 0 {
+			c.JSON(http.StatusOK, gin.H{"total": 0, "results": []any{}})
+			return
+		}
+		type probe struct {
+			rule         models.StrategyRule
+			ok           bool
+			msg          string
+			latency      int
+			providerName string
+			modelName    string
+		}
+		probes := make([]probe, len(rules))
+		sem := make(chan struct{}, 5)
+		var wg sync.WaitGroup
+		for i := range rules {
+			wg.Add(1)
+			go func(i int) {
+				defer wg.Done()
+				sem <- struct{}{}
+				ok, msg, latency, pname, mname := testStrategyRule(db, &rules[i], s.Timeout)
+				probes[i] = probe{rules[i], ok, msg, latency, pname, mname}
+				<-sem
+			}(i)
+		}
+		wg.Wait()
+		results := make([]gin.H, 0, len(probes))
+		for _, p := range probes {
+			var model models.ModelRow
+			if db.First(&model, p.rule.ModelID).Error == nil {
+				model.Status = map[bool]string{true: "active", false: "inactive"}[p.ok]
+				model.LastError = ""
+				if !p.ok {
+					model.LastError = truncate(p.msg, 500)
+				}
+				_ = db.Save(&model).Error
+			}
+			results = append(results, gin.H{
+				"rule_id": p.rule.ID, "priority": p.rule.Priority,
+				"provider_id": p.rule.ProviderID, "provider_name": p.providerName,
+				"model_id": p.rule.ModelID, "model_name": p.modelName,
+				"success": p.ok, "message": p.msg, "latency_ms": p.latency,
+			})
+		}
+		c.JSON(http.StatusOK, gin.H{"total": len(results), "results": results})
+	})
+
+	g.POST("/:strategyID/rules/:ruleID/test", func(c *gin.Context) {
+		var r models.StrategyRule
+		if err := db.Where("id = ? AND strategy_id = ?", c.Param("ruleID"), c.Param("strategyID")).First(&r).Error; err != nil {
+			apiError(c, http.StatusNotFound, "Rule not found")
+			return
+		}
+		var s models.Strategy
+		_ = db.First(&s, c.Param("strategyID")).Error
+		ok, msg, latency, providerName, modelName := testStrategyRule(db, &r, s.Timeout)
+		var model models.ModelRow
+		if db.First(&model, r.ModelID).Error == nil {
+			model.Status = map[bool]string{true: "active", false: "inactive"}[ok]
+			model.LastError = ""
+			if !ok {
+				model.LastError = truncate(msg, 500)
+			}
+			_ = db.Save(&model).Error
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"rule_id": r.ID, "success": ok, "message": msg, "latency_ms": latency,
+			"provider_name": providerName, "model_name": modelName,
+		})
+	})
+}
+
+// testStrategyRule 复用真实转发链路探测一条规则（选 key + 非标准协议适配）。
+func testStrategyRule(db *gorm.DB, rule *models.StrategyRule, strategyTimeout int) (bool, string, int, string, string) {
+	start := time.Now()
+	var provider models.Provider
+	if err := db.First(&provider, rule.ProviderID).Error; err != nil {
+		return false, "Provider not found", int(time.Since(start).Milliseconds()), itoa(rule.ProviderID), itoa(rule.ModelID)
+	}
+	var model models.ModelRow
+	if err := db.First(&model, rule.ModelID).Error; err != nil {
+		return false, "Model not found", int(time.Since(start).Milliseconds()), provider.Name, itoa(rule.ModelID)
+	}
+	key, err := balancer.SelectKeyForProvider(db, provider.ID, nil,
+		provider.KeyStrategy, provider.KeySwitchMode, provider.KeyRPMThreshold, provider.KeyCountThreshold)
+	if err != nil {
+		return false, err.Error(), int(time.Since(start).Milliseconds()), provider.Name, model.ModelID
+	}
+	plain, err := crypto.DecryptValue(key.KeyValue)
+	if err != nil {
+		return false, "密钥解密失败: " + err.Error(), int(time.Since(start).Milliseconds()), provider.Name, model.ModelID
+	}
+	body := adapter.M{
+		"model": model.ModelID, "max_tokens": 128,
+		"messages": []any{adapter.M{"role": "user", "content": "ping"}},
+	}
+	ctx := context.Background()
+	if strategyTimeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, time.Duration(strategyTimeout)*time.Second)
+		defer cancel()
+	}
+	res, err := forward.ForwardOnce(ctx, db, &provider, &model, key, plain, body, strategyTimeout)
+	latency := int(time.Since(start).Milliseconds())
+	if err != nil {
+		return false, truncate(err.Error(), 200), latency, provider.Name, model.ModelID
+	}
+	if res.StatusCode >= 400 {
+		msg := fmt.Sprintf("HTTP %d: %s", res.StatusCode, truncate(string(res.Body), 160))
+		return false, msg, latency, provider.Name, model.ModelID
+	}
+	if res.Completion != nil {
+		choices, _ := res.Completion["choices"].([]any)
+		if len(choices) > 0 {
+			if choice, ok := choices[0].(adapter.M); ok {
+				if message, ok := choice["message"].(adapter.M); ok {
+					if content, ok := message["content"].(string); ok && strings.TrimSpace(content) == "" {
+						if _, hasTools := message["tool_calls"]; !hasTools {
+							return false, "empty_model_response", latency, provider.Name, model.ModelID
+						}
+					}
+				}
+			}
+		}
+	}
+	return true, "OK", latency, provider.Name, model.ModelID
 }
 
 func applyStrategyUpdate(s *models.Strategy, in map[string]any) {
