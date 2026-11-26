@@ -26,6 +26,8 @@
 
 **2026-11-26 第三追加**：WorkBuddy 插件账号（`alias=plugin:...`）请求路径不通，Go 把 `plugin-managed` 当 access_token 直连 `/v2/chat/completions`，上游返回 404 Route Not Found。已按 Python `_forward_plugin_proxy` 补齐 `internal/pluginhost/proxy.go`：以插件引擎 `proxy` 操作中继 OpenAI 请求（凭据留在引擎内），非流式与原样 SSE 流式均已接通。复验：key test / model test / `42/deepseek-v4.1-flash` 非流式均 200，流式 28 帧 + DONE。
 
+**2026-11-26 第四追加**：WorkBuddy 插件账号「获取模型列表」返回空数组——插件账号凭据在引擎内，`/v3/config` 匿名访问只给 `models:null`。已加 `catalogFromDB` 回退：`fetchCatalog` 在 WorkBuddy 插件账号拉取失败/空结果时，用该平台已登记的模型行生成目录（带 `already_added`）。复验 `POST /api/models/fetch/42` 返回 20 条模型。
+
 ---
 
 ## P0 — 主流程可用性（最高优先级）

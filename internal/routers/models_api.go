@@ -57,7 +57,7 @@ func containsStr(list []string, v string) bool {
 
 // fetchCatalog 拉取上游模型目录（openai/custom + gemini），对齐 Python fetch_models/sync_models
 // 的主分支。WorkBuddy/OpenCode/Cline/ZCode 专用目录属于阶段 3，暂返回空。
-func fetchCatalog(provider *models.Provider, key *models.ApiKey) ([]map[string]any, error) {
+func fetchCatalog(db *gorm.DB, provider *models.Provider, key *models.ApiKey) ([]map[string]any, error) {
 	// Qoder / QoderCN 原生账号：从 oauth_refresh 取 EchoBird 凭据，走专用目录。
 	authType := strings.ToLower(provider.AuthType)
 	profile := ""
@@ -75,7 +75,11 @@ func fetchCatalog(provider *models.Provider, key *models.ApiKey) ([]map[string]a
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		items, e := workbuddy.ListModels(ctx, region, cred)
+		pluginManaged := key != nil && strings.HasPrefix(key.Alias, "plugin:")
 		if e != nil {
+			if pluginManaged {
+				return catalogFromDB(db, provider.ID), nil
+			}
 			return nil, e
 		}
 		out := make([]map[string]any, 0, len(items))
@@ -92,6 +96,9 @@ func fetchCatalog(provider *models.Provider, key *models.ApiKey) ([]map[string]a
 				item[k] = v
 			}
 			out = append(out, map[string]any(item))
+		}
+		if len(out) == 0 && pluginManaged {
+			return catalogFromDB(db, provider.ID), nil
 		}
 		return out, nil
 	}
@@ -254,6 +261,26 @@ func fetchCatalog(provider *models.Provider, key *models.ApiKey) ([]map[string]a
 		return out, nil
 	}
 	return nil, fmt.Errorf("unsupported protocol %q", provider.Protocol)
+}
+
+// catalogFromDB 在插件账号无法直连官方目录时，用已登记的模型行构造可显示目录。
+func catalogFromDB(db *gorm.DB, providerID int) []map[string]any {
+	var rows []models.ModelRow
+	if db == nil || db.Where("provider_id = ?", providerID).Order("id ASC").Find(&rows).Error != nil {
+		return []map[string]any{}
+	}
+	out := make([]map[string]any, 0, len(rows))
+	for _, m := range rows {
+		if m.ModelID == "" {
+			continue
+		}
+		item := gin.H{"model_id": m.ModelID, "already_added": true}
+		for k, v := range knownFields(m.ModelID, nil) {
+			item[k] = v
+		}
+		out = append(out, map[string]any(item))
+	}
+	return out
 }
 
 // workbuddyCatalogCredential 从加密 oauth_refresh + key_value 组装 WorkBuddy 凭据。
@@ -436,7 +463,7 @@ func RegisterModels(r *gin.Engine, db *gorm.DB) {
 		if provider == nil {
 			return
 		}
-		catalog, err := fetchCatalog(provider, key)
+		catalog, err := fetchCatalog(db, provider, key)
 		if err != nil {
 			c.JSON(http.StatusOK, []any{})
 			return
@@ -459,7 +486,7 @@ func RegisterModels(r *gin.Engine, db *gorm.DB) {
 		if provider == nil {
 			return
 		}
-		catalog, err := fetchCatalog(provider, key)
+		catalog, err := fetchCatalog(db, provider, key)
 		if err != nil {
 			apiError(c, http.StatusBadGateway, err.Error())
 			return
