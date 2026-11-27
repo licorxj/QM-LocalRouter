@@ -19,6 +19,7 @@ import (
 	"github.com/licorxj/localrouter/internal/forward"
 	"github.com/licorxj/localrouter/internal/knownmodels"
 	"github.com/licorxj/localrouter/internal/models"
+	"github.com/licorxj/localrouter/internal/pluginhost"
 	"github.com/licorxj/localrouter/internal/providers/cline"
 	"github.com/licorxj/localrouter/internal/providers/opencode"
 	"github.com/licorxj/localrouter/internal/providers/qoder"
@@ -78,7 +79,7 @@ func fetchCatalog(db *gorm.DB, provider *models.Provider, key *models.ApiKey) ([
 		pluginManaged := key != nil && strings.HasPrefix(key.Alias, "plugin:")
 		if e != nil {
 			if pluginManaged {
-				return catalogFromDB(db, provider.ID), nil
+				return pluginCatalog(db, provider.ID, key), nil
 			}
 			return nil, e
 		}
@@ -98,7 +99,7 @@ func fetchCatalog(db *gorm.DB, provider *models.Provider, key *models.ApiKey) ([
 			out = append(out, map[string]any(item))
 		}
 		if len(out) == 0 && pluginManaged {
-			return catalogFromDB(db, provider.ID), nil
+			return pluginCatalog(db, provider.ID, key), nil
 		}
 		return out, nil
 	}
@@ -281,6 +282,29 @@ func catalogFromDB(db *gorm.DB, providerID int) []map[string]any {
 		out = append(out, map[string]any(item))
 	}
 	return out
+}
+
+// pluginCatalog 先走 EchoBird 引擎 models operation（对应 Python
+// account_routing._sync_plugin_models），拿不到时再回退本地已登记模型。
+func pluginCatalog(db *gorm.DB, providerID int, key *models.ApiKey) []map[string]any {
+	if key != nil && key.OAuthProfile != "" && strings.HasPrefix(key.Alias, "plugin:") {
+		accountID := strings.TrimSpace(strings.TrimPrefix(key.Alias, "plugin:"))
+		if accountID != "" {
+			ids, err := pluginhost.Models(key.OAuthProfile, accountID)
+			if err == nil && len(ids) > 0 {
+				out := make([]map[string]any, 0, len(ids))
+				for _, id := range ids {
+					item := gin.H{"model_id": id}
+					for k, v := range knownFields(id, nil) {
+						item[k] = v
+					}
+					out = append(out, map[string]any(item))
+				}
+				return out
+			}
+		}
+	}
+	return catalogFromDB(db, providerID)
 }
 
 // workbuddyCatalogCredential 从加密 oauth_refresh + key_value 组装 WorkBuddy 凭据。

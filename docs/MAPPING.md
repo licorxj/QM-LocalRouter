@@ -19,6 +19,9 @@
 | `routers/proxy.py`（/v1/chat/completions, /v1/models） | `internal/routers/proxy.go` + `internal/forward/forwarder.go` | ✅ openai 直通 + SSE；四客户端格式端点见下 |
 | `balancer.py`（轮询部分） | `internal/balancer/full.go` | 已统一：`rotationIndex.Next` 内存计数 + 5s 节流刷盘 |
 | `launcher.py` / `launcher_desktop.py` | 暂无 | 桌面壳阶段用 Wails 重做 |
+| `services/plugin_host.py` | `internal/pluginhost/host.go` + `proxy.go` + `login.go` + `models.go` | EchoBird 引擎协议：握手 tools/20s、per-app worker 复用、`proxy`/`login.*`/`models`/`account.*` |
+| `services/plugin_accounts.py` | `internal/pluginhost/cards.go` + `login.go` | 账号卡片字段、`edition` 归属、登录 DTO 对齐 |
+| `services/account_routing.py` | `internal/routers/account_sync.go` | 插件账号物化为 Provider + `plugin-managed` ApiKey + 模型组 |
 
 ## 阶段 1：管理面 CRUD（低风险，~4k 行）
 

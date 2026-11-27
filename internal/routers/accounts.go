@@ -139,7 +139,7 @@ func accountsDispatch(c *gin.Context, db *gorm.DB) {
 		return
 	case "sync-model-groups":
 		if c.Request.Method == http.MethodPost {
-			c.JSON(http.StatusOK, gin.H{"synced": 0, "message": "账号模型组同步未移植"})
+			c.JSON(http.StatusOK, syncPluginModelGroups(db))
 			return
 		}
 	default:

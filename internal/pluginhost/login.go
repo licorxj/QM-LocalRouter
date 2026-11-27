@@ -35,7 +35,7 @@ func StartLogin(app string) (map[string]any, error) {
 	if app == "claudedesktop" {
 		params["next"] = ""
 	}
-	w, err := startWorker(app)
+	w, err := workerFor(app)
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +73,7 @@ func PollLogin(id string) map[string]any {
 	if app == "" {
 		return map[string]any{"status": "expired"}
 	}
-	w, err := startWorker(app)
+	w, err := workerFor(app)
 	if err != nil {
 		return map[string]any{"status": "failed", "error": err.Error()}
 	}
@@ -105,16 +105,33 @@ func PollLogin(id string) map[string]any {
 func CancelLogin(id string) {
 	app := loginApplication(id)
 	if app != "" {
-		if w, err := startWorker(app); err == nil {
+		if w, err := workerFor(app); err == nil {
 			_, _ = w.call("login.cancel", map[string]any{"loginId": id})
 		}
 	}
 	forgetLogin(id)
 }
 
+// CompleteLogin 对应 EchoBird plugin_accounts 的 login.complete（仅 claudecode）。
+func CompleteLogin(id, code string) (any, error) {
+	app := loginApplication(id)
+	if app == "" {
+		return nil, fmt.Errorf("login session not found: %s", id)
+	}
+	w, err := workerFor(app)
+	if err != nil {
+		return nil, err
+	}
+	result, err := w.call("login.complete", map[string]any{"loginId": id, "code": code})
+	if err == nil {
+		forgetLogin(id)
+	}
+	return result, err
+}
+
 // AccountOperation 对应 account.refresh / account.claim / account.remove。
 func AccountOperation(app, operation, accountID string) (any, error) {
-	w, err := startWorker(app)
+	w, err := workerFor(app)
 	if err != nil {
 		return nil, err
 	}

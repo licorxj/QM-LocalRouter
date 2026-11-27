@@ -134,9 +134,121 @@ func newSecret() string {
 }
 
 type worker struct {
+	app    string
 	cmd    *exec.Cmd
 	port   int
 	secret string
+}
+
+var (
+	workerMu sync.Mutex
+	workers  = map[string]*worker{}
+)
+
+// workerFor 按 EchoBird 语义为每个 application 复用一个引擎进程。
+// 进程退出/鉴权失败时 invalidateWorker 清理，下次调用自动重建。
+func workerFor(app string) (*worker, error) {
+	workerMu.Lock()
+	hit, ok := workers[app]
+	workerMu.Unlock()
+	if ok {
+		return hit, nil
+	}
+	w, err := startWorker(app)
+	if err != nil {
+		return nil, err
+	}
+	workerMu.Lock()
+	if existing, found := workers[app]; found {
+		workerMu.Unlock()
+		_ = w.cmd.Process.Kill()
+		return existing, nil
+	}
+	workers[app] = w
+	workerMu.Unlock()
+	return w, nil
+}
+
+func invalidateWorker(app string, w *worker) {
+	workerMu.Lock()
+	if w != nil && workers[app] == w {
+		delete(workers, app)
+	}
+	workerMu.Unlock()
+	if w != nil && w.cmd != nil && w.cmd.Process != nil {
+		_ = w.cmd.Process.Kill()
+	}
+}
+
+var toolExeHints = map[string][]string{
+	"claudecode":    {"claude"},
+	"claudedesktop": {},
+	"workbuddy":     {"codebuddy", "workbuddy"},
+	"workbuddyai":   {"workbuddy"},
+	"trae":          {"trae"},
+	"traecn":        {"trae"},
+	"doubaowork":    {},
+	"dola":          {},
+}
+
+// clientExePatterns 对齐 EchoBird tools/<id>/paths.json 的 win32 executablePaths。
+var clientExePatterns = map[string][]string{
+	"claudedesktop": {"%LOCALAPPDATA%/AnthropicClaude/Claude.exe", "%LOCALAPPDATA%/Programs/Claude/Claude.exe"},
+	"doubaowork":    {"%LOCALAPPDATA%/DoubaoWork/Application/DoubaoWork.exe", "%LOCALAPPDATA%/DoubaoWork/Application/app/DoubaoWork.exe"},
+	"dola":          {"%LOCALAPPDATA%/Cici/Application/Cici.exe", "%LOCALAPPDATA%/Cici/Application/app/Cici.exe"},
+	"trae":          {"%LOCALAPPDATA%/Programs/Trae/Trae.exe"},
+	"traecn":        {"%LOCALAPPDATA%/Programs/Trae CN/Trae CN.exe", "%LOCALAPPDATA%/Programs/Trae-CN/Trae CN.exe"},
+}
+
+func expandToolPath(pattern string) string {
+	out := strings.ReplaceAll(pattern, "%LOCALAPPDATA%", os.Getenv("LOCALAPPDATA"))
+	out = strings.ReplaceAll(out, "%APPDATA%", os.Getenv("APPDATA"))
+	out = strings.ReplaceAll(out, "%USERPROFILE%", os.Getenv("USERPROFILE"))
+	return os.ExpandEnv(out)
+}
+
+func toolExecutable(app string) string {
+	for _, hint := range toolExeHints[app] {
+		if path, err := exec.LookPath(hint); err == nil && path != "" {
+			return path
+		}
+	}
+	for _, pattern := range clientExePatterns[app] {
+		expanded := expandToolPath(pattern)
+		matches, _ := filepath.Glob(expanded)
+		for _, path := range matches {
+			if st, err := os.Stat(path); err == nil && !st.IsDir() {
+				return path
+			}
+		}
+		if st, err := os.Stat(expanded); err == nil && !st.IsDir() {
+			return expanded
+		}
+	}
+	return ""
+}
+
+func toolDescriptor(app string) map[string]any {
+	var executable any
+	if path := toolExecutable(app); path != "" {
+		executable = path
+	}
+	return map[string]any{
+		"executable": executable, "launchUri": nil, "roamingDataDir": nil, "metadata": nil,
+	}
+}
+
+// toolsPayload 对应 Python plugin_host._tools_payload：先覆盖已启用插件的
+// applications，再确保当前 application 存在；executable 为本机客户端路径。
+func toolsPayload(app string) map[string]any {
+	tools := map[string]any{}
+	for _, other := range allApplications() {
+		tools[other] = toolDescriptor(other)
+	}
+	if _, ok := tools[app]; !ok {
+		tools[app] = toolDescriptor(app)
+	}
+	return tools
 }
 
 func startWorker(app string) (*worker, error) {
@@ -160,12 +272,7 @@ func startWorker(app string) (*worker, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	tools := map[string]any{}
-	for _, other := range allApplications() {
-		tools[other] = map[string]any{"executable": nil, "launchUri": nil, "roamingDataDir": nil, "metadata": nil}
-	}
-	tools[app] = map[string]any{"executable": nil, "launchUri": nil, "roamingDataDir": nil, "metadata": nil}
-	handshake := map[string]any{"provider": app, "secret": secret, "tools": tools}
+	handshake := map[string]any{"provider": app, "secret": secret, "tools": toolsPayload(app)}
 	payload, _ := json.Marshal(handshake)
 	payload = append(payload, '\n')
 
@@ -195,8 +302,8 @@ func startWorker(app string) (*worker, error) {
 			_ = cmd.Process.Kill()
 			return nil, fmt.Errorf("插件引擎握手失败")
 		}
-		return &worker{cmd: cmd, port: ready.Port, secret: secret}, nil
-	case <-time.After(8 * time.Second):
+		return &worker{app: app, cmd: cmd, port: ready.Port, secret: secret}, nil
+	case <-time.After(20 * time.Second):
 		_ = cmd.Process.Kill()
 		return nil, fmt.Errorf("插件引擎握手超时")
 	}
@@ -210,7 +317,6 @@ func min(a, b int) int {
 }
 
 func (w *worker) rawCall(operation string, params map[string]any, timeout time.Duration) (int, string, []byte, error) {
-	defer func() { _ = w.cmd.Process.Kill() }()
 	client := &http.Client{
 		Timeout: timeout,
 		Transport: &http.Transport{
@@ -228,18 +334,22 @@ func (w *worker) rawCall(operation string, params map[string]any, timeout time.D
 	req.Header.Set("authorization", w.secret)
 	resp, err := client.Do(req)
 	if err != nil {
+		invalidateWorker(w.app, w)
 		return 0, "", nil, err
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 	if err != nil {
+		invalidateWorker(w.app, w)
 		return 0, "", nil, err
+	}
+	if resp.StatusCode == 401 {
+		invalidateWorker(w.app, w)
 	}
 	return resp.StatusCode, resp.Header.Get("Content-Type"), raw, nil
 }
 
 func (w *worker) call(operation string, params map[string]any) (any, error) {
-	defer func() { _ = w.cmd.Process.Kill() }()
 	client := &http.Client{
 		Timeout: 15 * time.Second,
 		Transport: &http.Transport{
@@ -257,14 +367,17 @@ func (w *worker) call(operation string, params map[string]any) (any, error) {
 	req.Header.Set("authorization", w.secret)
 	resp, err := client.Do(req)
 	if err != nil {
+		invalidateWorker(w.app, w)
 		return nil, err
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if err != nil {
+		invalidateWorker(w.app, w)
 		return nil, err
 	}
 	if resp.StatusCode >= 400 {
+		invalidateWorker(w.app, w)
 		return nil, fmt.Errorf("插件引擎 HTTP %d: %s", resp.StatusCode, string(raw[:min(len(raw), 150)]))
 	}
 	var data any
@@ -281,7 +394,7 @@ func (w *worker) call(operation string, params map[string]any) (any, error) {
 
 // SavedAccounts 调用一个 application 的 accounts.saved。
 func SavedAccounts(app string) ([]map[string]any, error) {
-	w, err := startWorker(app)
+	w, err := workerFor(app)
 	if err != nil {
 		return nil, err
 	}
@@ -327,4 +440,32 @@ func CachedSavedAccounts(app string) ([]map[string]any, error) {
 		cacheMu.Unlock()
 	}
 	return items, err
+}
+
+// AccountApplication 返回插件账号 JSON 的 application 归属（edition 字段优先）。
+// 对应 Python plugin_accounts.account_application。
+func AccountApplication(account map[string]any) string {
+	if edition := strings.TrimSpace(str(account["edition"])); edition != "" {
+		return edition
+	}
+	return ""
+}
+
+var surfacedApps = map[string]bool{
+	"claudedesktop": true, "doubaowork": true, "dola": true,
+	"trae": true, "traecn": true,
+	"workbuddy": true, "workbuddyai": true, "claudecode": true,
+}
+
+// SurfacedApplications 对应 Python account_hub.PLUGIN_SURFACED_APPS。
+func SurfacedApplications() []string {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, app := range allApplications() {
+		if surfacedApps[app] && !seen[app] {
+			seen[app] = true
+			out = append(out, app)
+		}
+	}
+	return out
 }
