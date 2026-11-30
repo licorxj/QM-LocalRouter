@@ -142,6 +142,21 @@ func TestRegisterProviders(t *testing.T) {
 			t.Fatalf("plain=%q err=%v", plain, err)
 		}
 	}
+
+	// 模型从插件列表消失后，基座应把对应 ModelRow 置为失效。
+	fetchModels = func(Installed) ([]string, error) { return []string{"auto"}, nil }
+	third, err := Register(db, item)
+	if err != nil || len(third) != 3 {
+		t.Fatalf("third=%v err=%v", third, err)
+	}
+	var active models.ModelRow
+	if err := db.Where("provider_id = ? AND model_id = ?", third[0].ProviderID, "auto").First(&active).Error; err != nil || !active.IsActive {
+		t.Fatalf("active row=%+v err=%v", active, err)
+	}
+	var stale models.ModelRow
+	if err := db.Where("provider_id = ? AND model_id = ?", third[0].ProviderID, "glm-5.2").First(&stale).Error; err != nil || stale.IsActive {
+		t.Fatalf("stale row=%+v err=%v", stale, err)
+	}
 }
 
 func sha256Sum(data []byte) [32]byte {

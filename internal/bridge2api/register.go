@@ -26,11 +26,15 @@ func Register(db *gorm.DB, item Installed) ([]RegisteredProvider, error) {
 	if db == nil {
 		return nil, fmt.Errorf("数据库未初始化")
 	}
-	ids, err := fetchModels(item)
-	if err != nil {
-		// 插件尚未导入账号时 /v1/models 可能返回错误；平台记录仍应先登记，
-		// 等用户在插件面板完成账号接入后再点击 register 同步模型。
+	ids, fetchErr := fetchModels(item)
+	// 拉取失败时只登记平台/密钥，不同步模型状态，避免把已有模型误下线。
+	syncModels := fetchErr == nil
+	if fetchErr != nil {
 		ids = []string{}
+	}
+	wanted := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		wanted[id] = true
 	}
 	out := make([]RegisteredProvider, 0, len(item.Platforms))
 	baseURL := fmt.Sprintf("http://127.0.0.1:%d/v1", item.Port)
@@ -92,6 +96,18 @@ func Register(db *gorm.DB, item Installed) ([]RegisteredProvider, error) {
 			}
 			if err := db.Create(&row).Error; err == nil {
 				count++
+			}
+		}
+		if syncModels {
+			var rows []models.ModelRow
+			if err := db.Where("provider_id = ?", provider.ID).Find(&rows).Error; err == nil {
+				for _, row := range rows {
+					active := wanted[row.ModelID]
+					if row.IsActive != active {
+						row.IsActive = active
+						_ = db.Save(&row).Error
+					}
+				}
 			}
 		}
 		out = append(out, RegisteredProvider{
