@@ -31,6 +31,30 @@ type running struct {
 	item Installed
 	cmd  *exec.Cmd
 	log  *os.File
+	done chan struct{}
+}
+
+// exited 只在 Wait 回收完成（done 关闭）后才报告退出，避免读取未定义的 ProcessState。
+func (p *running) exited() bool {
+	if p == nil || p.done == nil {
+		return false
+	}
+	select {
+	case <-p.done:
+		return true
+	default:
+		return false
+	}
+}
+
+func (p *running) exitDetail() string {
+	if !p.exited() {
+		return "running"
+	}
+	if p.cmd.ProcessState != nil {
+		return fmt.Sprintf("exit=%d", p.cmd.ProcessState.ExitCode())
+	}
+	return "exited"
 }
 
 var (
@@ -49,7 +73,7 @@ func Start(id string) (Runtime, error) {
 
 func startItem(item Installed) (Runtime, error) {
 	runMu.Lock()
-	if p, ok := run[item.ID]; ok && p.cmd.ProcessState == nil {
+	if p, ok := run[item.ID]; ok && !p.exited() {
 		runMu.Unlock()
 		return runtimeOf(p.item, p.cmd.Process.Pid, ""), nil
 	}
@@ -82,16 +106,19 @@ func startItem(item Installed) (Runtime, error) {
 		return Runtime{}, err
 	}
 
-	p := &running{item: item, cmd: cmd, log: logFile}
+	p := &running{item: item, cmd: cmd, log: logFile, done: make(chan struct{})}
+	// 必须回收子进程：否则插件异常退出后 ProcessState 永远为 nil，Status 会误报 running。
+	go func() {
+		_ = cmd.Wait()
+		_ = logFile.Close()
+		close(p.done)
+	}()
 	runMu.Lock()
 	run[item.ID] = p
 	runMu.Unlock()
 
 	if err := waitReady(item, 40*time.Second); err != nil {
-		exit := "running"
-		if p.cmd.ProcessState != nil {
-			exit = fmt.Sprintf("exit=%d", p.cmd.ProcessState.ExitCode())
-		}
+		exit := p.exitDetail()
 		_ = stopProcess(p)
 		return Runtime{}, fmt.Errorf("插件 %s 启动后未就绪 (%s): %w (日志: %s)", item.ID, exit, err, logPath)
 	}
@@ -119,8 +146,15 @@ func Stop(id string) error {
 }
 
 func stopProcess(p *running) error {
-	if p.cmd.Process != nil && p.cmd.ProcessState == nil {
+	if p == nil {
+		return nil
+	}
+	if p.cmd != nil && p.cmd.Process != nil && !p.exited() {
 		_ = p.cmd.Process.Kill()
+	}
+	if p.done != nil {
+		<-p.done
+	} else if p.cmd != nil && p.cmd.Process != nil && p.cmd.ProcessState == nil {
 		_ = p.cmd.Wait()
 	}
 	if p.log != nil {
@@ -138,7 +172,7 @@ func Status(id string) Runtime {
 	runMu.Lock()
 	p, found := run[id]
 	runMu.Unlock()
-	if found && p.cmd.ProcessState == nil {
+	if found && !p.exited() {
 		return runtimeOf(item, p.cmd.Process.Pid, "")
 	}
 	return Runtime{
