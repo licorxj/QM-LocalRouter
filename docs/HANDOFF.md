@@ -7,6 +7,7 @@
 >
 > **2026-11-26 QA**：模型测试 / Key 测试 / 对话测试 / 日志监控 / 账号添加已逐项复现并修复，详见 `TODO.md` 顶部 QA 表。
 > 关键变化：Key 路由补 `/api` 前缀、模型测试走真实转发链路、策略失败逐规则回退、SSE 立即 connected、账号登录补齐 oauth/plugin/Cline/ZCode。
+> **2026-12-01 2api 插件基座**：`internal/bridge2api` + `/api/bridge2api/*` 把四个活跃维护的 Go 2api release（WorkBuddy/TRAE/Qoder、ZCode、OpenCode、Cline）作为独立进程插件接入，自动登记为 Provider/ApiKey/模型目录；详见 `docs/BRIDGE2API.md`。
 > **2026-11-26 EchoBird 对齐**：`internal/pluginhost` 已按 EchoBird 协议补全握手 tools 元数据、20s 超时、per-app worker 复用、`login.complete`/`models` operation；`fetchCatalog` 与 `/api/accounts/sync-model-groups` 走引擎模型目录并物化插件账号模型组。详见 `TODO.md` 第六追加。
 
 ---

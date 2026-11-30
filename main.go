@@ -19,6 +19,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/licorxj/localrouter/internal/bridge2api"
 	"github.com/licorxj/localrouter/internal/config"
 	"github.com/licorxj/localrouter/internal/database"
 	"github.com/licorxj/localrouter/internal/middleware"
@@ -65,12 +66,15 @@ func main() {
 	routers.RegisterScheduledTasks(r, db)
 	routers.RegisterProxy(r, db)
 	routers.RegisterAccounts(r, db)
+	routers.RegisterBridge2API(r, db)
 	routers.RegisterCLIImport(r, db)
 	routers.RegisterOAuth(r, db)
 	routers.RegisterPlugins(r)
 	routers.RegisterScriptPlugins(r, db)
 	routers.RegisterPeripherals(r, db)
 	plugins.StartScheduler(db)
+	// 已安装的 bridge2api 插件作为独立子进程随基座恢复；等待就绪不阻塞 HTTP 服务启动。
+	go bridge2api.StartInstalled()
 	// T-05/T-07/T-10/T-11 已完成：accounts / cli_import / oauth / plugins / 周边端点见上方注册。
 
 	// ---- 生产前端托管 ----

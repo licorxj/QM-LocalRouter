@@ -30,6 +30,8 @@
 
 **2026-11-26 第五追加**：下游用 `huoshan-rixie` 报 404 `模型不存在`。根因不是策略缺失，而是 `resolveModel` 只试了 `Balancer.SelectRule` 选中的首条规则；该规则引用已删除模型 ID 2363，于是直接判定策略不存在。已改为从策略的全部有效规则中解析候选，陈旧规则在 `HandleCompletion` 回退循环里跳过。复验 `huoshan-rixie` 非流式 200 且有正文；新增 `TestResolveModelSkipsStaleStrategyRule` 回归。
 
+**2026-12-01 2api Release 插件基座**：按“Go 为主、仍维护、有 Release”筛选并接入四个社区网关：`xu20060420fan-cell/workbuddy2api-trae-qoder-minimax-panel`（WorkBuddy/TRAE/Qoder，MIT，v1.15.14-panel）、`7sen1ot/zcode2api`（Apache-2.0，v1.7.5）、`jasonxu114514/opencode2api`（GPL-3.0，v1.5.2，仅独立进程）、`luawei1/cline2api`（MIT，v1.6.7）。新增 `internal/bridge2api`：下载 release + SHA256 校验 + 生成配置 + 子进程管理 + `/v1/models` 目录拉取，并幂等登记 Provider/ApiKey/ModelRow；新增 `/api/bridge2api/*` 管理端点。详见 `docs/BRIDGE2API.md`。
+
 **2026-11-26 第六追加（EchoBird 对齐）**：账号接入链路原先取自 `https://github.com/edison7009/EchoBird`，Go 侧按 Python 移植稿逐项校准：①握手 `tools` 从全 `null` 改为携带本机客户端 `executable`（CLI hints + `paths.json` 桌面 exe 模式），握手超时 8s→20s；②引擎进程按 application 单例复用，失败才销毁重建（对齐 `_workers`/`invalidateWorker`），登录 `start→poll→cancel` 不再因进程被杀丢状态；③新增 `login.complete`（claudecode）与 `models` operation；④`fetchCatalog` 对 `plugin:` key 先走引擎 `models`，失败再回退 DB；⑤`/api/accounts/sync-model-groups` 从占位 stub 改为真实物化插件账号模型组（Provider + 加密 `plugin-managed` ApiKey + 模型）。公共 EchoBird 仓 `AGENTS.md` 明确桌面源码在私有 `EchoBird-secret-`，协议细节以已安装引擎 + Python 旧实现为准。验证：`go test ./...`/`go vet` 全绿；实弹 `/api/accounts` 13 账号（10 插件）、sync 10 组、`42/auto` 非流式+流式 200。
 
 ---

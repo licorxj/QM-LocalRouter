@@ -22,6 +22,7 @@
 | `services/plugin_host.py` | `internal/pluginhost/host.go` + `proxy.go` + `login.go` + `models.go` | EchoBird 引擎协议：握手 tools/20s、per-app worker 复用、`proxy`/`login.*`/`models`/`account.*` |
 | `services/plugin_accounts.py` | `internal/pluginhost/cards.go` + `login.go` | 账号卡片字段、`edition` 归属、登录 DTO 对齐 |
 | `services/account_routing.py` | `internal/routers/account_sync.go` | 插件账号物化为 Provider + `plugin-managed` ApiKey + 模型组 |
+| （新增能力，无 Python 对应） | `internal/bridge2api/` + `internal/routers/bridge2api.go` | GitHub Go 2api release 作为独立进程插件，登记为 OpenAI 兼容 Provider/ApiKey/模型 |
 
 ## 阶段 1：管理面 CRUD（低风险，~4k 行）
 
